@@ -43,10 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.RgbFilter
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.noir.viewer.data.Episode
@@ -55,7 +53,7 @@ import com.noir.viewer.ui.components.GlassIconButton
 import com.noir.viewer.ui.components.MonoImage
 import com.noir.viewer.ui.theme.Noir
 
-/** Видеоплеер Media3. Видео тоже выводится в ч/б через RgbFilter. */
+/** Видеоплеер Media3. */
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(
@@ -111,7 +109,6 @@ fun PlayerScreen(
             val context = LocalContext.current
             val exo = remember(url) {
                 ExoPlayer.Builder(context).build().apply {
-                    runCatching { setVideoEffects(listOf<Effect>(RgbFilter.createGrayscaleFilter())) }
                     setMediaItem(MediaItem.fromUri(url))
                     prepare()
                     playWhenReady = true

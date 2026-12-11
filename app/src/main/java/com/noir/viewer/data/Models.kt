@@ -7,6 +7,7 @@ data class Episode(
     val thumb: String? = null,
     val video: String? = null,
     val sourceId: String? = null,
+    val webUrl: String? = null,
 )
 
 data class Title(
@@ -23,4 +24,6 @@ data class Title(
     val tags: List<String> = emptyList(),
     val episodes: List<Episode> = emptyList(),
     val gallery: List<String> = emptyList(),
+    val providerId: String = "hentaihaven",
+    val sourceId: String? = null,
 )

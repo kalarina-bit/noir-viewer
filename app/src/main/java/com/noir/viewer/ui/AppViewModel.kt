@@ -33,6 +33,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val prefs = Prefs(app)
     private var loadJob: Job? = null
+    private var searchJob: Job? = null
     private val source = CatalogSource()
     private val loadingEpisodeKeys = mutableSetOf<String>()
 
@@ -67,7 +68,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             runCatching { source.load() }
-                .onSuccess { list -> _state.update { it.copy(loading = false, titles = list) } }
+                .onSuccess { result ->
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            titles = result.titles,
+                            error = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+                        )
+                    }
+                }
                 .onFailure { e ->
                     _state.update { it.copy(loading = false, error = e.message ?: "Ошибка загрузки") }
                 }
@@ -75,6 +84,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun search(query: String) {
+        searchJob?.cancel()
         val clean = query.trim()
         if (clean.isBlank()) {
             _state.update {
@@ -83,12 +93,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         _state.update { it.copy(searchQuery = clean, searchLoading = true, searchError = null) }
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             runCatching { source.search(clean) }
-                .onSuccess { results ->
+                .onSuccess { result ->
                     _state.update {
                         if (it.searchQuery == clean) {
-                            it.copy(searchResults = results, searchLoading = false)
+                            it.copy(
+                                searchResults = result.titles,
+                                searchLoading = false,
+                                searchError = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+                            )
                         } else it
                     }
                 }
@@ -103,10 +117,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadTitle(id: String) {
-        if (_state.value.titles.firstOrNull { it.id == id }?.episodes?.isNotEmpty() == true) return
+        val title = (_state.value.titles + _state.value.searchResults).firstOrNull { it.id == id } ?: return
+        if (title.episodes.isNotEmpty()) {
+            _state.update { current ->
+                if (current.titles.any { it.id == id }) current
+                else current.copy(titles = current.titles + title)
+            }
+            return
+        }
         _state.update { it.copy(detailsLoadingId = id, detailsError = null) }
         viewModelScope.launch {
-            runCatching { source.loadTitle(id) }
+            runCatching { source.loadTitle(title) }
                 .onSuccess { loaded ->
                     _state.update { current ->
                         val existing = current.titles.any { it.id == id }
@@ -129,15 +150,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadEpisode(titleId: String, episodeIndex: Int) {
-        val title = _state.value.titles.firstOrNull { it.id == titleId } ?: return
+        val title = (_state.value.titles + _state.value.searchResults)
+            .firstOrNull { it.id == titleId } ?: return
         val episode = title.episodes.getOrNull(episodeIndex) ?: return
-        if (!episode.video.isNullOrBlank()) return
-        val episodeId = episode.sourceId ?: return
+        if (!episode.video.isNullOrBlank() || !episode.webUrl.isNullOrBlank()) return
         val key = "$titleId:$episodeIndex"
         if (!loadingEpisodeKeys.add(key)) return
         _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }
         viewModelScope.launch {
-            runCatching { source.loadEpisode(titleId, episodeId) }
+            runCatching { source.loadEpisode(title, episode) }
                 .onSuccess { loaded ->
                     _state.update { current ->
                         current.copy(

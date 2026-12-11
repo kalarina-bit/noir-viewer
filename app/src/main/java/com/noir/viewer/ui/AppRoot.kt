@@ -115,7 +115,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 )
             }
             composable(Routes.TITLE) { entry ->
-                val t = state.titles.firstOrNull { it.id == entry.arguments?.getString("id") }
+                val t = (state.titles + state.searchResults)
+                    .firstOrNull { it.id == entry.arguments?.getString("id") }
                 if (t == null) {
                     if (state.detailsLoadingId == entry.arguments?.getString("id")) {
                         LoadingTitle()
@@ -142,7 +143,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 Routes.PLAY,
                 arguments = listOf(navArgument("ep") { type = NavType.IntType }),
             ) { entry ->
-                val t = state.titles.firstOrNull { it.id == entry.arguments?.getString("id") }
+                val t = (state.titles + state.searchResults)
+                    .firstOrNull { it.id == entry.arguments?.getString("id") }
                 val ep = entry.arguments?.getInt("ep") ?: 0
                 if (t == null) NotFound()
                 else PlayerScreen(
@@ -156,7 +158,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 Routes.GALLERY,
                 arguments = listOf(navArgument("index") { type = NavType.IntType }),
             ) { entry ->
-                val t = state.titles.firstOrNull { it.id == entry.arguments?.getString("id") }
+                val t = (state.titles + state.searchResults)
+                    .firstOrNull { it.id == entry.arguments?.getString("id") }
                 val index = entry.arguments?.getInt("index") ?: 0
                 if (t == null) NotFound()
                 else GalleryScreen(t, index) { nav.popBackStack() }

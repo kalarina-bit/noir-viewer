@@ -1,5 +1,8 @@
 package com.noir.viewer.ui.screens
 
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -63,12 +66,13 @@ fun PlayerScreen(
     onBack: () -> Unit,
 ) {
     val url = episode?.video
+    val webUrl = episode?.webUrl
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        if (url.isNullOrBlank()) {
+        if (url.isNullOrBlank() && webUrl.isNullOrBlank()) {
             Text(
                 when {
                     isLoading -> "Загружаем ссылку на видео…"
@@ -80,6 +84,28 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(40.dp),
+            )
+        } else if (url.isNullOrBlank()) {
+            val context = LocalContext.current
+            val webView = remember(webUrl) {
+                WebView(context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = true
+                    webChromeClient = WebChromeClient()
+                    webViewClient = WebViewClient()
+                    loadUrl(webUrl.orEmpty())
+                }
+            }
+            DisposableEffect(webView) {
+                onDispose {
+                    webView.stopLoading()
+                    webView.destroy()
+                }
+            }
+            AndroidView(
+                factory = { webView },
+                modifier = Modifier.fillMaxSize(),
             )
         } else {
             val context = LocalContext.current

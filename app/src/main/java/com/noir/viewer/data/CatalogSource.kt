@@ -1,198 +1,58 @@
 package com.noir.viewer.data
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.supervisorScope
 
-class CatalogSource(
-    private val baseUrl: String = DEFAULT_BASE_URL,
-) {
-    @Volatile
-    private var wardenToken: String? = null
-    @Volatile
-    private var tokenExpiresAt = 0L
+class CatalogSource {
+    private val providers: List<CatalogProvider> = listOf(
+        HentaiHavenProvider(),
+        HanimeProvider(),
+        HentaiStreamProvider(),
+        HentaiFreakProvider(),
+        HentaiMamaProvider(),
+    )
 
-    suspend fun load(): List<Title> = withContext(Dispatchers.IO) {
-        val data = request("/hentai/home").getJSONObject("data")
-        val titles = mutableListOf<Title>()
-        val keys = data.keys()
-        while (keys.hasNext()) {
-            val section = data.optJSONArray(keys.next()) ?: continue
-            titles += section.toTitles()
-        }
-        titles.distinctBy { it.id }
-    }
+    suspend fun load(): CatalogResult = collect { it.load() }
 
-    suspend fun search(query: String): List<Title> = withContext(Dispatchers.IO) {
-        val encoded = URLEncoder.encode(query.trim(), Charsets.UTF_8.name())
-        val response = request("/search?q=$encoded&offset=0&page=1")
-        response.optJSONArray("data")?.toTitles() ?: emptyList()
-    }
+    suspend fun search(query: String): CatalogResult = collect { it.search(query) }
 
-    suspend fun loadTitle(id: String): Title = withContext(Dispatchers.IO) {
-        val response = request("/hentai/${pathSegment(id)}")
-        val data = response.optJSONObject("data")
-            ?: error(response.optString("data").takeIf { it.isNotBlank() } ?: "Тайтл не найден")
-        data.toTitle()
-    }
+    suspend fun loadTitle(title: Title): Title =
+        provider(title).loadTitle(title)
 
-    suspend fun loadEpisode(seriesId: String, episodeId: String): Episode =
-        withContext(Dispatchers.IO) {
-            val response = request(
-                "/hentai/${pathSegment(seriesId)}/episode/${pathSegment(episodeId)}"
-            )
-            val data = response.optJSONObject("data")
-                ?: error(response.optString("data").takeIf { it.isNotBlank() } ?: "Эпизод не найден")
-            data.toEpisode(0)
-        }
+    suspend fun loadEpisode(title: Title, episode: Episode): Episode =
+        provider(title).loadEpisode(title, episode)
 
-    private fun request(path: String, retryUnauthorized: Boolean = true): JSONObject {
-        val token = getToken(force = false)
-        val connection = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            setRequestProperty("Accept", "application/json")
-            if (token != null) setRequestProperty("warden", token)
-        }
-        try {
-            val status = connection.responseCode
-            if (status == HttpURLConnection.HTTP_UNAUTHORIZED ||
-                status == HttpURLConnection.HTTP_FORBIDDEN
-            ) {
-                if (retryUnauthorized) {
-                    connection.disconnect()
-                    getToken(force = true)
-                    return request(path, retryUnauthorized = false)
+    private suspend fun collect(
+        request: suspend (CatalogProvider) -> List<Title>,
+    ): CatalogResult = supervisorScope {
+        val results = providers.map { provider ->
+            async {
+                try {
+                    ProviderResult(provider.label, titles = request(provider))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    ProviderResult(provider.label, error = error)
                 }
             }
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) error("Сервис каталога ответил HTTP $status")
-            val envelope = JSONObject(body)
-            if (envelope.has("success") && !envelope.optBoolean("success")) {
-                error(envelope.optString("message").ifBlank { "Ошибка сервиса каталога" })
-            }
-            return envelope
-        } finally {
-            connection.disconnect()
-        }
-    }
+        }.map { it.await() }
 
-    @Synchronized
-    private fun getToken(force: Boolean): String? {
-        val now = System.currentTimeMillis() / 1000
-        if (!force && !wardenToken.isNullOrBlank() && now < tokenExpiresAt - 60) {
-            return wardenToken
-        }
-
-        val fields = linkedMapOf(
-            "sdkInt" to "33",
-            "board" to "goldfish_x86_64",
-            "brand" to "google",
-            "display" to "sdk_gphone_x86_64-userdebug 13 TE1A.220922.028 10190541 dev-keys",
-            "fingerprint" to "google/sdk_gphone_x86_64/emu64xa:13/TE1A.220922.028/10190541:userdebug/dev-keys",
-            "manufacturer" to "Google",
-            "model" to "sdk_gphone_x86_64",
-        )
-        val body = fields.entries.joinToString("&") { (key, value) ->
-            "${formEncode(key)}=${formEncode(value)}"
-        }
-        val connection = (URL(baseUrl.trimEnd('/') + "/warden").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            doOutput = true
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
-        }
-        try {
-            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body) }
-            val status = connection.responseCode
-            val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) error("Не удалось получить токен каталога: HTTP $status")
-            val tokenData = JSONObject(response).optJSONObject("data")
-                ?: error("Сервис каталога не вернул данные токена")
-            val token = tokenData.optString("token").takeIf { it.isNotBlank() }
-                ?: error("Сервис каталога не вернул токен")
-            wardenToken = token
-            tokenExpiresAt = tokenData.optLong("expiration", now + 3600)
-            return token
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun JSONArray.toTitles(): List<Title> =
-        (0 until length()).map { index ->
-            (optJSONObject(index) ?: error("Некорректный элемент каталога API: $index")).toTitle()
-        }
-
-    private fun JSONObject.toTitle(): Title {
-        val name = optString("post_title").ifBlank { optString("title") }
-        val id = optStringOrNull("post_ID") ?: optStringOrNull("id") ?: name
-        require(name.isNotBlank() && id.isNotBlank()) { "В ответе API отсутствует id или название" }
-        val tags = optJSONArray("taxonomies").toStringList("name")
-        val episodes = (optJSONArray("post_episodes") ?: optJSONArray("episodes"))
-            .toEpisodes()
-        val rating = optString("post_rate").toDoubleOrNull() ?: 0.0
-        val year = optString("post_date").take(4).toIntOrNull() ?: 0
-        val count = optString("post_episodes_count").toIntOrNull() ?: episodes.size
-        return Title(
-            id = id,
-            title = name,
-            genre = tags.joinToString(", "),
-            category = "",
-            year = year,
-            rating = rating,
-            duration = if (count > 0) "$count эп." else "",
-            description = stripHtml(optString("post_content")),
-            poster = optStringOrNull("post_thumbnail") ?: optStringOrNull("thumbnail"),
-            backdrop = optStringOrNull("post_thumbnail") ?: optStringOrNull("thumbnail"),
-            tags = tags,
-            episodes = episodes,
+        CatalogResult(
+            titles = results.flatMap { it.titles }.distinctBy { it.id },
+            errors = results.mapNotNull { result ->
+                result.error?.let { "${result.label}: ${it.message ?: "ошибка загрузки"}" }
+            },
         )
     }
 
-    private fun JSONArray?.toEpisodes(): List<Episode> =
-        if (this == null) emptyList() else (0 until length()).map { index ->
-            (optJSONObject(index) ?: error("Некорректный эпизод API: $index")).toEpisode(index)
-        }
+    private fun provider(title: Title): CatalogProvider =
+        providers.firstOrNull { it.id == title.providerId }
+            ?: error("Источник тайтла недоступен")
 
-    private fun JSONObject.toEpisode(index: Int): Episode {
-        return Episode(
-            number = index + 1,
-            title = optString("chapter_name").ifBlank { optString("title") }
-                .ifBlank { "Эпизод ${index + 1}" },
-            date = optString("chapter_date"),
-            thumb = optStringOrNull("chapter_thumbnail") ?: optStringOrNull("thumbnail"),
-            video = optStringOrNull("chapter_content") ?: optStringOrNull("video"),
-            sourceId = optStringOrNull("chapter_id") ?: optStringOrNull("id"),
-        )
-    }
-
-    private fun JSONArray?.toStringList(key: String): List<String> =
-        if (this == null) emptyList() else (0 until length()).mapNotNull { index ->
-            optJSONObject(index)?.optString(key)?.takeIf { it.isNotBlank() }
-        }
-
-    private fun JSONObject.optStringOrNull(key: String): String? =
-        optString(key).takeIf { it.isNotBlank() && it != "null" }
-
-    private fun pathSegment(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun formEncode(value: String): String =
-        URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun stripHtml(value: String): String =
-        value.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
-
-    companion object {
-        const val DEFAULT_BASE_URL = "https://api.hentaihaven.app/v1"
-    }
+    private data class ProviderResult(
+        val label: String,
+        val titles: List<Title> = emptyList(),
+        val error: Exception? = null,
+    )
 }

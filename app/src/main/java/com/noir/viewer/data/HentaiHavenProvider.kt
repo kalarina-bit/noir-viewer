@@ -1,5 +1,6 @@
 package com.noir.viewer.data
 
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -96,17 +97,21 @@ internal class HentaiHavenProvider(
             return wardenToken
         }
 
-        val fields = linkedMapOf(
-            "sdkInt" to "33",
-            "board" to "goldfish_x86_64",
-            "brand" to "google",
-            "display" to "sdk_gphone_x86_64-userdebug 13 TE1A.220922.028 10190541 dev-keys",
-            "fingerprint" to "google/sdk_gphone_x86_64/emu64xa:13/TE1A.220922.028/10190541:userdebug/dev-keys",
-            "manufacturer" to "Google",
-            "model" to "sdk_gphone_x86_64",
-        )
-        val body = fields.entries.joinToString("&") { (key, value) ->
-            "${formEncode(key)}=${formEncode(value)}"
+        val body = JSONObject().apply {
+            put("sdkInt", Build.VERSION.SDK_INT)
+            put("board", Build.BOARD)
+            put("brand", Build.BRAND)
+            put("device", Build.DEVICE)
+            put("display", Build.DISPLAY)
+            put("fingerprint", Build.FINGERPRINT)
+            put("hardware", Build.HARDWARE)
+            put("host", Build.HOST)
+            put("id", Build.ID)
+            put("manufacturer", Build.MANUFACTURER)
+            put("model", Build.MODEL)
+            put("product", Build.PRODUCT)
+            put("tags", Build.TAGS)
+            put("type", Build.TYPE)
         }
         val connection = (URL(baseUrl.trimEnd('/') + "/warden").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -114,20 +119,45 @@ internal class HentaiHavenProvider(
             readTimeout = 20_000
             doOutput = true
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
         }
         try {
-            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body) }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body.toString()) }
             val status = connection.responseCode
             val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) error("Не удалось получить токен каталога: HTTP $status")
-            val tokenData = JSONObject(response).optJSONObject("data")
-                ?: error("Сервис каталога не вернул данные токена")
-            val token = tokenData.optString("token").takeIf { it.isNotBlank() }
-                ?: error("Сервис каталога не вернул токен")
+            val envelope = try {
+                JSONObject(response)
+            } catch (_: Exception) {
+                val detail = response.take(240).replace(Regex("\\s+"), " ")
+                error("Ответ токена не является JSON (HTTP $status): $detail")
+            }
+            val message = sequenceOf("message", "error", "detail")
+                .mapNotNull { envelope.optString(it).takeIf(String::isNotBlank) }
+                .firstOrNull()
+            if (status !in 200..299) {
+                error("Не удалось получить токен каталога: HTTP $status${message?.let { " — $it" } ?: ""}")
+            }
+            if (envelope.has("success") && !envelope.optBoolean("success")) {
+                error(message ?: "Сервис отклонил запрос токена")
+            }
+            val tokenData = envelope.optJSONObject("data") ?: envelope
+            val token = sequenceOf("token", "warden", "wardenToken", "access_token")
+                .mapNotNull { tokenData.optString(it).takeIf(String::isNotBlank) }
+                .firstOrNull()
+                ?: error(
+                    buildString {
+                        append("Ответ сервиса не содержит токен (поля: ")
+                        append(tokenData.keys().asSequence().joinToString().ifBlank { "нет" })
+                        append(')')
+                        message?.let { append(": $it") }
+                    }
+                )
             wardenToken = token
-            tokenExpiresAt = tokenData.optLong("expiration", now + 3600)
+            tokenExpiresAt = tokenData.optLong(
+                "expiration",
+                envelope.optLong("expiration", now + 3600),
+            )
             return token
         } finally {
             connection.disconnect()
@@ -193,9 +223,6 @@ internal class HentaiHavenProvider(
         optString(key).takeIf { it.isNotBlank() && it != "null" }
 
     private fun pathSegment(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun formEncode(value: String): String =
-        URLEncoder.encode(value, Charsets.UTF_8.name())
 
     private fun stripHtml(value: String): String =
         value.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()

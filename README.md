@@ -22,47 +22,13 @@
 
 ## Экраны
 Подтверждение 18+ → Главная (категории, карусель, «Для вас», «Новое») → Тайтл (обложка, статистика, описание, эпизоды/галерея) → Плеер (Media3) / Галерея (свайп, двойной тап — зум).
-Нижнее меню: Главная, Поиск, Избранное, Профиль (смена источника каталога).
-
-## Как наполнять
-**Вариант 1 — локально:** отредактируйте `app/src/main/assets/catalog.json`.
-
-**Вариант 2 — по ссылке:** выложите JSON того же формата на свой HTTPS-сервер и вставьте ссылку в *Профиль → Источник каталога*.
-
-```json
-{
-  "titles": [
-    {
-      "id": "unique-id",
-      "title": "Название",
-      "genre": "Драма",
-      "category": "Сериалы",
-      "year": 2025,
-      "rating": 8.4,
-      "duration": "12 эп.",
-      "description": "Описание",
-      "poster": "https://…/poster.jpg",
-      "backdrop": "https://…/wide.jpg",
-      "tags": ["тег"],
-      "episodes": [
-        { "number": 1, "title": "…", "date": "2025-01-01", "thumb": "https://…", "video": "https://…/ep1.mp4" }
-      ],
-      "gallery": ["https://…/1.jpg"]
-    }
-  ]
-}
-```
-Видео: MP4, HLS (.m3u8) и DASH поддерживаются ExoPlayer'ом. Нужен HTTPS (HTTP Android блокирует по умолчанию).
-
-**Вариант 3 — свой код:** реализуйте интерфейс `ContentSource` (`data/ContentSource.kt`) для своего API и подключите его в `AppViewModel.reload()`.
-
-Демо-каталог использует открытые тестовые ролики Google (фильмы Blender Foundation) и случайные фото picsum.photos — только чтобы проверить плеер и галерею.
+Нижнее меню: Главная, Поиск, Избранное, Профиль.
 
 ## Структура
 ```
 app/src/main/java/com/noir/viewer/
 ├── MainActivity.kt
-├── data/        Models, CatalogParser, ContentSource (Asset/Remote), Prefs
+├── data/        Models, catalog loading, Prefs
 └── ui/
     ├── AppRoot.kt, AppViewModel.kt
     ├── theme/Theme.kt

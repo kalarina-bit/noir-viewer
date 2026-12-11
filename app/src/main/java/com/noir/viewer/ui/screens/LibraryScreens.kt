@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,10 +47,15 @@ import com.noir.viewer.data.Title
 import com.noir.viewer.ui.UiState
 import com.noir.viewer.ui.components.PosterCard
 import com.noir.viewer.ui.theme.Noir
+import kotlinx.coroutines.delay
 
 @Composable
-fun SearchScreen(state: UiState, onOpen: (Title) -> Unit) {
+fun SearchScreen(state: UiState, onSearch: (String) -> Unit, onOpen: (Title) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(query) {
+        delay(300)
+        onSearch(query)
+    }
     val results = remember(state.titles, query) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) state.titles
@@ -60,6 +66,7 @@ fun SearchScreen(state: UiState, onOpen: (Title) -> Unit) {
                 t.tags.any { it.lowercase().contains(q) }
         }
     }
+    val visibleResults = if (state.searchQuery == query.trim()) state.searchResults else results
 
     TitleGrid(
         header = {
@@ -100,9 +107,17 @@ fun SearchScreen(state: UiState, onOpen: (Title) -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("Найдено: ${results.size}", color = Noir.Dim, fontSize = 12.sp)
+            Text(
+                when {
+                    state.searchQuery == query.trim() && state.searchLoading -> "Поиск…"
+                    state.searchQuery == query.trim() && state.searchError != null -> state.searchError
+                    else -> "Найдено: ${visibleResults.size}"
+                },
+                color = Noir.Dim,
+                fontSize = 12.sp,
+            )
         },
-        titles = results,
+        titles = visibleResults,
         emptyText = "Ничего не найдено",
         onOpen = onOpen,
     )

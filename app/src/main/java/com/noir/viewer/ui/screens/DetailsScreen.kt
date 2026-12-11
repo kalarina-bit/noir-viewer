@@ -55,6 +55,8 @@ import java.util.Locale
 fun DetailsScreen(
     title: Title,
     isFavorite: Boolean,
+    isLoading: Boolean,
+    loadError: String?,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
     onPlay: (episodeIndex: Int) -> Unit,
@@ -157,8 +159,8 @@ fun DetailsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 PillButton(
-                    "Смотреть",
-                    { onPlay(0) },
+                    if (title.episodes.isEmpty() && isLoading) "Загрузка…" else "Смотреть",
+                    { if (title.episodes.isNotEmpty()) onPlay(0) },
                     modifier = Modifier.weight(1f),
                     icon = Icons.Filled.PlayArrow,
                 )
@@ -207,7 +209,17 @@ fun DetailsScreen(
         }
 
         if (tab == 0) {
-            if (title.episodes.isEmpty()) item { EmptyNote("Эпизодов пока нет") }
+            if (title.episodes.isEmpty()) {
+                item {
+                    EmptyNote(
+                        when {
+                            isLoading -> "Загружаем эпизоды…"
+                            loadError != null -> loadError
+                            else -> "Эпизодов пока нет"
+                        }
+                    )
+                }
+            }
             itemsIndexed(title.episodes) { index, ep ->
                 EpisodeRow(title, ep) { onPlay(index) }
             }

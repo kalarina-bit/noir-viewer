@@ -124,7 +124,7 @@ fun HomeScreen(
 
             filtered.isEmpty() && state.error == null -> item {
                 Text(
-                    "Каталог пуст. Добавьте тайтлы в catalog.json или укажите источник в профиле.",
+                    "Каталог временно пуст. Попробуйте обновить позже.",
                     color = Noir.Muted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier

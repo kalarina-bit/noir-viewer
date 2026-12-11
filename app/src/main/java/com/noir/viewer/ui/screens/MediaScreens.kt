@@ -55,7 +55,13 @@ import com.noir.viewer.ui.theme.Noir
 /** Видеоплеер Media3. Видео тоже выводится в ч/б через RgbFilter. */
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayerScreen(title: Title, episode: Episode?, onBack: () -> Unit) {
+fun PlayerScreen(
+    title: Title,
+    episode: Episode?,
+    isLoading: Boolean = false,
+    error: String? = null,
+    onBack: () -> Unit,
+) {
     val url = episode?.video
     Box(
         Modifier
@@ -64,7 +70,11 @@ fun PlayerScreen(title: Title, episode: Episode?, onBack: () -> Unit) {
     ) {
         if (url.isNullOrBlank()) {
             Text(
-                "Для этого эпизода в каталоге не указана ссылка на видео (поле \"video\").",
+                when {
+                    isLoading -> "Загружаем ссылку на видео…"
+                    error != null -> error
+                    else -> "Для этого эпизода не удалось получить ссылку на видео."
+                },
                 color = Noir.Muted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier

@@ -87,21 +87,29 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             composable(Routes.HOME) {
                 HomeScreen(
                     state = state,
-                    onOpen = { nav.navigate(Routes.title(it.id)) },
+                    onOpen = {
+                        vm.loadTitle(it.id)
+                        nav.navigate(Routes.title(it.id))
+                    },
                     onSearch = { nav.switchTab(Routes.SEARCH) },
                     onRetry = vm::reload,
                 )
             }
             composable(Routes.SEARCH) {
-                SearchScreen(state) { nav.navigate(Routes.title(it.id)) }
+                SearchScreen(state, vm::search) {
+                    vm.loadTitle(it.id)
+                    nav.navigate(Routes.title(it.id))
+                }
             }
             composable(Routes.FAVORITES) {
-                FavoritesScreen(state) { nav.navigate(Routes.title(it.id)) }
+                FavoritesScreen(state) {
+                    vm.loadTitle(it.id)
+                    nav.navigate(Routes.title(it.id))
+                }
             }
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     state = state,
-                    onApplySource = vm::setSourceUrl,
                     onClearFavorites = vm::clearFavorites,
                     onResetGate = vm::resetAdultGate,
                 )
@@ -109,14 +117,23 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             composable(Routes.TITLE) { entry ->
                 val t = state.titles.firstOrNull { it.id == entry.arguments?.getString("id") }
                 if (t == null) {
-                    NotFound()
+                    if (state.detailsLoadingId == entry.arguments?.getString("id")) {
+                        LoadingTitle()
+                    } else {
+                        NotFound(state.detailsError)
+                    }
                 } else {
                     DetailsScreen(
                         title = t,
                         isFavorite = t.id in state.favorites,
+                        isLoading = state.detailsLoadingId == t.id,
+                        loadError = state.detailsError,
                         onBack = { nav.popBackStack() },
                         onToggleFavorite = { vm.toggleFavorite(t.id) },
-                        onPlay = { ep -> nav.navigate(Routes.play(t.id, ep)) },
+                        onPlay = { ep ->
+                            vm.loadEpisode(t.id, ep)
+                            nav.navigate(Routes.play(t.id, ep))
+                        },
                         onOpenGallery = { i -> nav.navigate(Routes.gallery(t.id, i)) },
                     )
                 }
@@ -128,7 +145,12 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 val t = state.titles.firstOrNull { it.id == entry.arguments?.getString("id") }
                 val ep = entry.arguments?.getInt("ep") ?: 0
                 if (t == null) NotFound()
-                else PlayerScreen(t, t.episodes.getOrNull(ep)) { nav.popBackStack() }
+                else PlayerScreen(
+                    t,
+                    t.episodes.getOrNull(ep),
+                    isLoading = state.episodeLoadingKey == "${t.id}:$ep",
+                    error = state.episodeError,
+                ) { nav.popBackStack() }
             }
             composable(
                 Routes.GALLERY,
@@ -164,13 +186,21 @@ private fun NavHostController.switchTab(route: String) {
 }
 
 @Composable
-private fun NotFound() {
+private fun NotFound(message: String? = null) {
     Box(
         Modifier
             .fillMaxSize()
             .background(Noir.Ink),
         contentAlignment = Alignment.Center,
-    ) { Text("Тайтл не найден", color = Noir.Muted) }
+    ) { Text(message ?: "Тайтл не найден", color = Noir.Muted) }
+}
+
+@Composable
+private fun LoadingTitle() {
+    Box(
+        Modifier.fillMaxSize().background(Noir.Ink),
+        contentAlignment = Alignment.Center,
+    ) { Text("Загрузка тайтла…", color = Noir.Muted) }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

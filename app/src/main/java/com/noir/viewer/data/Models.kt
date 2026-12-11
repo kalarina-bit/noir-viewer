@@ -6,6 +6,7 @@ data class Episode(
     val date: String = "",
     val thumb: String? = null,
     val video: String? = null,
+    val sourceId: String? = null,
 )
 
 data class Title(

@@ -3,7 +3,7 @@ package com.noir.viewer.data
 import kotlinx.coroutines.CancellationException
 
 class CatalogSource {
-    private val provider: CatalogProvider = HentaiMamaProvider()
+    private val provider: CatalogProvider = WatchHentaiProvider()
 
     suspend fun load(): CatalogResult = request(provider.label) { provider.load() }
 

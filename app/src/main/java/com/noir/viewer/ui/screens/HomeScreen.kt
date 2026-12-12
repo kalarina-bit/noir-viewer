@@ -86,7 +86,7 @@ fun HomeScreen(
                         letterSpacing = 2.sp,
                     )
                     Text(
-                        "HENTAI MAMA",
+                        "WATCH HENTAI",
                         color = Noir.Dim,
                         fontSize = 9.sp,
                         letterSpacing = 1.5.sp,

@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.noir.viewer.data.Episode
 import com.noir.viewer.data.Title
@@ -82,11 +85,24 @@ fun PlayerScreen(
         } else {
             val context = LocalContext.current
             val exo = remember(url) {
-                ExoPlayer.Builder(context).build().apply {
-                    setMediaItem(MediaItem.fromUri(url))
-                    prepare()
-                    playWhenReady = true
-                }
+                val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+                    .setUserAgent(
+                        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
+                            "(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+                    )
+                    .setDefaultRequestProperties(
+                        mapOf("Referer" to "https://watchhentai.net/")
+                    )
+                val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
+                val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+                ExoPlayer.Builder(context)
+                    .setMediaSourceFactory(mediaSourceFactory)
+                    .build()
+                    .apply {
+                        setMediaItem(MediaItem.fromUri(url))
+                        prepare()
+                        playWhenReady = true
+                    }
             }
             DisposableEffect(exo) {
                 onDispose { exo.release() }

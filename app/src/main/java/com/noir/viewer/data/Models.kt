@@ -23,6 +23,6 @@ data class Title(
     val tags: List<String> = emptyList(),
     val episodes: List<Episode> = emptyList(),
     val gallery: List<String> = emptyList(),
-    val providerId: String = "hentaimama",
+    val providerId: String = "watchhentai",
     val sourceId: String? = null,
 )

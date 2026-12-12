@@ -8,7 +8,6 @@
     <string name="action_cancel">Отмена</string>
     <string name="action_clear">Очистить</string>
     <string name="action_create">Создать</string>
-    <string name="action_refresh">Обновить</string>
     <string name="action_retry">Повторить</string>
     <string name="action_save">Сохранить</string>
     <string name="action_watch">Смотреть</string>
@@ -24,7 +23,6 @@
     <string name="error_title">Не удалось загрузить тайтл.</string>
     <string name="favorite_add">В избранное</string>
     <string name="favorite_remove">Убрать из избранного</string>
-    <string name="favorites_empty">Нажмите ♡ на странице тайтла, чтобы добавить его сюда.</string>
     <string name="filter_all">Все</string>
     <string name="gate_confirm">Мне есть 18</string>
     <string name="gate_exit">Выйти</string>
@@ -36,10 +34,7 @@
     <string name="no_episodes">Эпизодов пока нет</string>
     <string name="nothing_found">Ничего не найдено</string>
     <string name="playlist_delete">Удалить плейлист</string>
-    <string name="playlist_edit">Изменить плейлист</string>
-    <string name="playlist_empty">Плейлист пуст. Нажмите на карандаш, чтобы добавить тайтлы.</string>
     <string name="playlist_name">Название</string>
-    <string name="playlist_need_favorites">Сначала добавьте тайтлы в избранное.</string>
     <string name="playlist_new">Новый плейлист</string>
     <string name="search_hint">Название или жанр</string>
     <string name="searching">Поиск…</string>
@@ -50,6 +45,22 @@
     <string name="stat_rating">рейтинг</string>
     <string name="stat_year">год</string>
     <string name="title_not_found">Тайтл не найден</string>
+
+    <string name="save_title">Сохранить в</string>
+    <string name="section_playlists">Плейлисты</string>
+    <string name="playlist_add">Добавить в плейлист</string>
+    <string name="favorite_episode_add">Эпизод в избранное</string>
+    <string name="favorite_episode_remove">Убрать эпизод из избранного</string>
+    <string name="section_titles">Тайтлы</string>
+    <string name="favorites_empty">Нажмите ♡ на странице тайтла или в плеере либо удерживайте постер, чтобы сохранить сюда.</string>
+    <string name="playlist_empty">Плейлист пуст. Добавляйте тайтлы и эпизоды кнопкой плейлиста или долгим нажатием на постер.</string>
+
+    <plurals name="episodes_count">
+        <item quantity="one">%d эпизод</item>
+        <item quantity="few">%d эпизода</item>
+        <item quantity="many">%d эпизодов</item>
+        <item quantity="other">%d эпизода</item>
+    </plurals>
 
     <plurals name="titles_count">
         <item quantity="one">%d тайтл</item>

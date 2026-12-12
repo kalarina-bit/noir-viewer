@@ -43,9 +43,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.SavedEpisode
 import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.data.episodeKey
+import cc.skysparkle.ecchi.data.savedEpisode
 import cc.skysparkle.ecchi.ui.components.NavItem
 import cc.skysparkle.ecchi.ui.components.PillNavBar
+import cc.skysparkle.ecchi.ui.components.SaveSheet
 import cc.skysparkle.ecchi.ui.screens.DetailsScreen
 import cc.skysparkle.ecchi.ui.screens.FavoritesScreen
 import cc.skysparkle.ecchi.ui.screens.GateScreen
@@ -60,9 +64,17 @@ private object Routes {
     const val FAVORITES = "favorites"
     const val TITLE = "title/{id}"
     const val PLAY = "play/{id}/{ep}"
+    const val EPISODE = "episode/{id}/{number}"
 
     fun title(id: String) = "title/${Uri.encode(id)}"
     fun play(id: String, ep: Int) = "play/${Uri.encode(id)}/$ep"
+    fun episode(id: String, number: Int) = "episode/${Uri.encode(id)}/$number"
+}
+
+/** Что сохраняют в окне «Сохранить в»: тайтл или отдельный эпизод. */
+private sealed interface SaveTarget {
+    data class ForTitle(val id: String) : SaveTarget
+    data class ForEpisode(val episode: SavedEpisode) : SaveTarget
 }
 
 @Composable
@@ -77,6 +89,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
 
     val nav = rememberNavController()
     var videoFullscreen by remember { mutableStateOf(false) }
+    var saveTarget by remember { mutableStateOf<SaveTarget?>(null) }
+    val saveTitle: (Title) -> Unit = { saveTarget = SaveTarget.ForTitle(it.id) }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
 
@@ -120,6 +134,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onOpen = openTitle,
                     onGenre = openGenre,
                     onRetry = vm::reload,
+                    onSave = saveTitle,
                 )
             }
             composable(Routes.SEARCH) {
@@ -128,16 +143,21 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onSearch = vm::search,
                     onGenreSelected = vm::setGenreFilter,
                     onOpen = openTitle,
+                    onSave = saveTitle,
                 )
             }
             composable(Routes.FAVORITES) {
                 FavoritesScreen(
-                    titles = state.titles,
                     favorites = state.favorites,
+                    favoriteEpisodes = state.favoriteEpisodes,
                     playlists = state.playlists,
+                    savedEpisodes = state.savedEpisodes,
+                    resolveTitle = state::titleOrSaved,
                     onOpen = openTitle,
-                    onCreatePlaylist = vm::createPlaylist,
-                    onUpdatePlaylist = vm::updatePlaylist,
+                    onPlayEpisode = { nav.navigate(Routes.episode(it.titleId, it.number)) },
+                    onSave = saveTitle,
+                    onSaveEpisode = { saveTarget = SaveTarget.ForEpisode(it) },
+                    onCreatePlaylist = { vm.createPlaylist(it) },
                     onDeletePlaylist = vm::deletePlaylist,
                 )
             }
@@ -149,7 +169,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 popExitTransition = { popOut() },
             ) { entry ->
                 val id = entry.arguments?.getString("id")
-                val t = state.byId[id]
+                val t = state.titleOrSaved(id)
                 when {
                     t != null -> DetailsScreen(
                         title = t,
@@ -158,6 +178,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         loadError = state.detailsError,
                         onBack = { nav.popBackStack() },
                         onToggleFavorite = { vm.toggleFavorite(t.id) },
+                        onSave = { saveTitle(t) },
                         onGenre = openGenre,
                         onPlay = { ep ->
                             vm.loadEpisode(t.id, ep)
@@ -197,8 +218,39 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         onPlaybackError = { failedUrl -> vm.playbackFailed(t.id, ep, failedUrl) },
                         onRetry = { vm.retryEpisode(t.id, ep) },
                         onFullscreenChange = { videoFullscreen = it },
+                        isEpisodeFavorite = t.episodes.getOrNull(ep)
+                            ?.let { episodeKey(t.id, it.number) in state.favoriteEpisodes } == true,
+                        onToggleEpisodeFavorite = {
+                            t.episodes.getOrNull(ep)?.let { vm.toggleEpisodeFavorite(t.savedEpisode(it)) }
+                        },
+                        onSaveEpisode = {
+                            t.episodes.getOrNull(ep)?.let { saveTarget = SaveTarget.ForEpisode(t.savedEpisode(it)) }
+                        },
+                        onSaveTitle = saveTitle,
                         onBack = { nav.popBackStack() },
                     )
+                }
+            }
+            // Запуск сохранённого эпизода: догружаем тайтл, находим эпизод по номеру и открываем плеер.
+            composable(Routes.EPISODE, arguments = listOf(navArgument("number") { type = NavType.IntType })) { entry ->
+                val id = entry.arguments?.getString("id").orEmpty()
+                val number = entry.arguments?.getInt("number") ?: 1
+                val t = state.byId[id]
+                val index = t?.episodes?.indexOfFirst { it.number == number } ?: -1
+                LaunchedEffect(id) { vm.loadTitle(id) }
+                LaunchedEffect(index) {
+                    if (index >= 0) {
+                        vm.loadEpisode(id, index)
+                        nav.navigate(Routes.play(id, index)) {
+                            popUpTo(Routes.EPISODE) { inclusive = true }
+                        }
+                    }
+                }
+                when {
+                    t != null && t.episodes.isNotEmpty() && index < 0 -> Message(stringResource(R.string.title_not_found))
+                    state.detailsError != null && state.detailsLoadingId == null && t?.episodes.isNullOrEmpty() ->
+                        Message(state.detailsError ?: stringResource(R.string.title_not_found))
+                    else -> Loading()
                 }
             }
         }
@@ -209,6 +261,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         LaunchedEffect(route) {
             if (route != null && tabs.any { it.route == route }) lastTab = route
         }
+        saveTarget?.let { target ->
+            SaveSheetFor(target, state, vm, onDismiss = { saveTarget = null })
+        }
+
         AnimatedVisibility(
             visible = !videoFullscreen,
             enter = slideInVertically(tween(280)) { it } + fadeIn(tween(280)),
@@ -247,6 +303,44 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popIn(): EnterTran
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popOut(): ExitTransition =
     slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(NAV_MS)) + fadeOut(tween(NAV_MS))
+
+@Composable
+private fun SaveSheetFor(target: SaveTarget, state: UiState, vm: AppViewModel, onDismiss: () -> Unit) {
+    when (target) {
+        is SaveTarget.ForTitle -> {
+            val title = state.titleOrSaved(target.id) ?: return
+            SaveSheet(
+                heading = title.title,
+                subtitle = title.year.takeIf { it > 0 }?.toString(),
+                image = title.poster ?: title.backdrop,
+                imageSeed = title.id,
+                isFavorite = title.id in state.favorites,
+                playlists = state.playlists,
+                inPlaylist = { title.id in it.titleIds },
+                onToggleFavorite = { vm.toggleFavorite(title.id) },
+                onTogglePlaylist = { playlist, include -> vm.setTitleInPlaylist(playlist.id, title.id, include) },
+                onCreatePlaylist = { name -> vm.createPlaylist(name)?.let { vm.setTitleInPlaylist(it, title.id, true) } },
+                onDismiss = onDismiss,
+            )
+        }
+        is SaveTarget.ForEpisode -> {
+            val episode = target.episode
+            SaveSheet(
+                heading = episode.titleName,
+                subtitle = stringResource(R.string.episode_n, episode.number),
+                image = episode.thumb ?: episode.poster,
+                imageSeed = episode.key,
+                isFavorite = episode.key in state.favoriteEpisodes,
+                playlists = state.playlists,
+                inPlaylist = { episode.key in it.episodeKeys },
+                onToggleFavorite = { vm.toggleEpisodeFavorite(episode) },
+                onTogglePlaylist = { playlist, include -> vm.setEpisodeInPlaylist(playlist.id, episode, include) },
+                onCreatePlaylist = { name -> vm.createPlaylist(name)?.let { vm.setEpisodeInPlaylist(it, episode, true) } },
+                onDismiss = onDismiss,
+            )
+        }
+    }
+}
 
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {

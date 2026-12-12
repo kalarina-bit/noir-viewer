@@ -98,6 +98,10 @@ fun PlayerScreen(
     onPlaybackError: (url: String) -> Unit,
     onRetry: () -> Unit,
     onFullscreenChange: (Boolean) -> Unit,
+    isEpisodeFavorite: Boolean,
+    onToggleEpisodeFavorite: () -> Unit,
+    onSaveEpisode: () -> Unit,
+    onSaveTitle: (Title) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -192,7 +196,7 @@ fun PlayerScreen(
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    PlayerHeader(title, episodeIndex, onBack)
+                    PlayerHeader(title, episodeIndex, isEpisodeFavorite, onToggleEpisodeFavorite, onSaveEpisode, onBack)
                     surface(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                     EpisodeSwitcher(title, episodeIndex, onEpisode)
                     PlayerInfo(title)
@@ -207,7 +211,7 @@ fun PlayerScreen(
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState()),
             ) {
-                PlayerHeader(title, episodeIndex, onBack)
+                PlayerHeader(title, episodeIndex, isEpisodeFavorite, onToggleEpisodeFavorite, onSaveEpisode, onBack)
                 surface(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 EpisodeSwitcher(title, episodeIndex, onEpisode)
                 PlayerInfo(title)
@@ -219,7 +223,7 @@ fun PlayerScreen(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
                     )
-                    PosterShelf(related, onOpenTitle)
+                    PosterShelf(related, onOpenTitle, onLongPress = onSaveTitle)
                 }
                 Spacer(Modifier.navigationBarsPadding().height(NAV_BAR_SPACE))
             }
@@ -346,7 +350,14 @@ private fun VideoPlaceholder(thumb: String?) {
 }
 
 @Composable
-private fun PlayerHeader(title: Title, episodeIndex: Int, onBack: () -> Unit) {
+private fun PlayerHeader(
+    title: Title,
+    episodeIndex: Int,
+    isEpisodeFavorite: Boolean,
+    onToggleEpisodeFavorite: () -> Unit,
+    onSaveEpisode: () -> Unit,
+    onBack: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -355,7 +366,7 @@ private fun PlayerHeader(title: Title, episodeIndex: Int, onBack: () -> Unit) {
     ) {
         GlassIconButton(R.drawable.ri_arrow_left_s_line, stringResource(R.string.action_back), onBack)
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 title.title,
                 color = Ecchi.Paper,
@@ -371,6 +382,18 @@ private fun PlayerHeader(title: Title, episodeIndex: Int, onBack: () -> Unit) {
                     maxLines = 1,
                 )
             }
+        }
+        // Этот эпизод — в избранное или в плейлист, не выходя из плеера.
+        if (title.episodes.getOrNull(episodeIndex) != null) {
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(
+                if (isEpisodeFavorite) R.drawable.ri_heart_3_fill else R.drawable.ri_heart_3_line,
+                stringResource(if (isEpisodeFavorite) R.string.favorite_episode_remove else R.string.favorite_episode_add),
+                onToggleEpisodeFavorite,
+                tint = if (isEpisodeFavorite) Ecchi.Accent else Ecchi.Paper,
+            )
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(R.drawable.ri_play_list_add_line, stringResource(R.string.playlist_add), onSaveEpisode)
         }
     }
 }

@@ -8,7 +8,6 @@
     <string name="action_cancel">取消</string>
     <string name="action_clear">清除</string>
     <string name="action_create">创建</string>
-    <string name="action_refresh">刷新</string>
     <string name="action_retry">重试</string>
     <string name="action_save">保存</string>
     <string name="action_watch">观看</string>
@@ -24,7 +23,6 @@
     <string name="error_title">无法加载该作品。</string>
     <string name="favorite_add">加入收藏</string>
     <string name="favorite_remove">取消收藏</string>
-    <string name="favorites_empty">在作品页面点击♡即可添加到这里。</string>
     <string name="filter_all">全部</string>
     <string name="gate_confirm">我已满18岁</string>
     <string name="gate_exit">退出</string>
@@ -36,10 +34,7 @@
     <string name="no_episodes">暂无剧集</string>
     <string name="nothing_found">未找到结果</string>
     <string name="playlist_delete">删除播放列表</string>
-    <string name="playlist_edit">编辑播放列表</string>
-    <string name="playlist_empty">该播放列表为空。点击铅笔图标添加作品。</string>
     <string name="playlist_name">名称</string>
-    <string name="playlist_need_favorites">请先将作品加入收藏。</string>
     <string name="playlist_new">新建播放列表</string>
     <string name="search_hint">标题或类型</string>
     <string name="searching">正在搜索…</string>
@@ -50,6 +45,19 @@
     <string name="stat_rating">评分</string>
     <string name="stat_year">年份</string>
     <string name="title_not_found">未找到作品</string>
+
+    <string name="save_title">保存到</string>
+    <string name="section_playlists">播放列表</string>
+    <string name="playlist_add">添加到播放列表</string>
+    <string name="favorite_episode_add">将这一集加入收藏</string>
+    <string name="favorite_episode_remove">将这一集移出收藏</string>
+    <string name="section_titles">作品</string>
+    <string name="favorites_empty">在作品页或播放器中点击♡，或长按海报，即可保存到这里。</string>
+    <string name="playlist_empty">该播放列表为空。使用播放列表按钮或长按海报来添加作品和剧集。</string>
+
+    <plurals name="episodes_count">
+        <item quantity="other">%d集</item>
+    </plurals>
 
     <plurals name="titles_count">
         <item quantity="other">%d部作品</item>

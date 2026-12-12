@@ -10,7 +10,6 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
     <string name="action_create">Create</string>
-    <string name="action_refresh">Refresh</string>
     <string name="action_retry">Retry</string>
     <string name="action_save">Save</string>
     <string name="action_watch">Watch</string>
@@ -26,7 +25,6 @@
     <string name="error_title">Couldn\'t load this title.</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
-    <string name="favorites_empty">Tap ♡ on a title page to add it here.</string>
     <string name="filter_all">All</string>
     <string name="gate_confirm">I\'m 18+</string>
     <string name="gate_exit">Exit</string>
@@ -38,10 +36,7 @@
     <string name="no_episodes">No episodes yet</string>
     <string name="nothing_found">Nothing found</string>
     <string name="playlist_delete">Delete playlist</string>
-    <string name="playlist_edit">Edit playlist</string>
-    <string name="playlist_empty">This playlist is empty. Tap the pencil to add titles.</string>
     <string name="playlist_name">Name</string>
-    <string name="playlist_need_favorites">Add titles to favorites first.</string>
     <string name="playlist_new">New playlist</string>
     <string name="search_hint">Title or genre</string>
     <string name="searching">Searching…</string>
@@ -52,6 +47,20 @@
     <string name="stat_rating">rating</string>
     <string name="stat_year">year</string>
     <string name="title_not_found">Title not found</string>
+
+    <string name="save_title">Save to</string>
+    <string name="section_playlists">Playlists</string>
+    <string name="playlist_add">Add to playlist</string>
+    <string name="favorite_episode_add">Add episode to favorites</string>
+    <string name="favorite_episode_remove">Remove episode from favorites</string>
+    <string name="section_titles">Titles</string>
+    <string name="favorites_empty">Tap ♡ on a title or in the player, or long-press a poster, to save it here.</string>
+    <string name="playlist_empty">This playlist is empty. Add titles and episodes with the playlist button or by long-pressing a poster.</string>
+
+    <plurals name="episodes_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
 
     <plurals name="titles_count">
         <item quantity="one">%d title</item>

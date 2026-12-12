@@ -66,6 +66,7 @@ fun DetailsScreen(
     loadError: String?,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onSave: () -> Unit,
     onGenre: (String, String?) -> Unit,
     onPlay: (episodeIndex: Int) -> Unit,
 ) {
@@ -137,6 +138,12 @@ fun DetailsScreen(
                         onToggleFavorite,
                         tint = if (isFavorite) Ecchi.Accent else Ecchi.Paper,
                         iconScale = { heartScale.value },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(
+                        R.drawable.ri_play_list_add_line,
+                        stringResource(R.string.playlist_add),
+                        onSave,
                     )
                 }
                 Text(

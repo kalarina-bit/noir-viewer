@@ -37,4 +37,41 @@ data class Playlist(
     val id: String,
     val name: String,
     val titleIds: Set<String> = emptySet(),
+    val episodeKeys: Set<String> = emptySet(),
+)
+
+/** Сохранённый эпизод: хватает данных, чтобы показать его и запустить, даже если тайтла нет в каталоге. */
+data class SavedEpisode(
+    val titleId: String,
+    val titleName: String,
+    val number: Int,
+    val sourceId: String? = null,
+    val thumb: String? = null,
+    val poster: String? = null,
+) {
+    val key: String get() = episodeKey(titleId, number)
+}
+
+fun episodeKey(titleId: String, number: Int): String = "$titleId#$number"
+
+/** Лёгкая копия тайтла для избранного и плейлистов (без эпизодов и ссылок на видео). */
+fun Title.snapshot(): Title = Title(
+    id = id,
+    title = title,
+    year = year,
+    rating = rating,
+    poster = poster,
+    backdrop = backdrop,
+    tags = tags,
+    genreUrls = genreUrls,
+    sourceId = sourceId,
+)
+
+fun Title.savedEpisode(episode: Episode): SavedEpisode = SavedEpisode(
+    titleId = id,
+    titleName = title,
+    number = episode.number,
+    sourceId = episode.sourceId,
+    thumb = episode.thumb,
+    poster = poster,
 )

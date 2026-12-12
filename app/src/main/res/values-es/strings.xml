@@ -8,7 +8,6 @@
     <string name="action_cancel">Cancelar</string>
     <string name="action_clear">Borrar</string>
     <string name="action_create">Crear</string>
-    <string name="action_refresh">Actualizar</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_save">Guardar</string>
     <string name="action_watch">Ver</string>
@@ -24,7 +23,6 @@
     <string name="error_title">No se pudo cargar el título.</string>
     <string name="favorite_add">Añadir a favoritos</string>
     <string name="favorite_remove">Quitar de favoritos</string>
-    <string name="favorites_empty">Toca ♡ en la página de un título para añadirlo aquí.</string>
     <string name="filter_all">Todo</string>
     <string name="gate_confirm">Tengo 18+</string>
     <string name="gate_exit">Salir</string>
@@ -36,10 +34,7 @@
     <string name="no_episodes">Aún no hay episodios</string>
     <string name="nothing_found">No se encontró nada</string>
     <string name="playlist_delete">Eliminar lista</string>
-    <string name="playlist_edit">Editar lista</string>
-    <string name="playlist_empty">Esta lista está vacía. Toca el lápiz para añadir títulos.</string>
     <string name="playlist_name">Nombre</string>
-    <string name="playlist_need_favorites">Primero añade títulos a favoritos.</string>
     <string name="playlist_new">Nueva lista</string>
     <string name="search_hint">Título o género</string>
     <string name="searching">Buscando…</string>
@@ -50,6 +45,21 @@
     <string name="stat_rating">valoración</string>
     <string name="stat_year">año</string>
     <string name="title_not_found">Título no encontrado</string>
+
+    <string name="save_title">Guardar en</string>
+    <string name="section_playlists">Listas</string>
+    <string name="playlist_add">Añadir a una lista</string>
+    <string name="favorite_episode_add">Añadir episodio a favoritos</string>
+    <string name="favorite_episode_remove">Quitar episodio de favoritos</string>
+    <string name="section_titles">Títulos</string>
+    <string name="favorites_empty">Toca ♡ en la página de un título o en el reproductor, o mantén pulsado un póster, para guardarlo aquí.</string>
+    <string name="playlist_empty">Esta lista está vacía. Añade títulos y episodios con el botón de lista o manteniendo pulsado un póster.</string>
+
+    <plurals name="episodes_count">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodios</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
 
     <plurals name="titles_count">
         <item quantity="one">%d título</item>

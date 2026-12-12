@@ -1,6 +1,18 @@
 package cc.skysparkle.ecchi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import cc.skysparkle.ecchi.data.SavedEpisode
+import cc.skysparkle.ecchi.ui.components.NAV_BAR_SPACE
+import cc.skysparkle.ecchi.ui.components.RemoteImage
+import cc.skysparkle.ecchi.ui.components.episodesCount
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +25,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -26,8 +36,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -67,6 +75,7 @@ fun SearchScreen(
     onSearch: (String) -> Unit,
     onGenreSelected: (String?, String?) -> Unit,
     onOpen: (Title) -> Unit,
+    onSave: (Title) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val selectedGenre = state.genreFilter.orEmpty()
@@ -124,6 +133,7 @@ fun SearchScreen(
         titles = results,
         emptyText = stringResource(R.string.nothing_found),
         onOpen = onOpen,
+        onLongPress = onSave,
     )
 }
 
@@ -167,22 +177,33 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
     }
 }
 
+/**
+ * Избранное и плейлисты: сверху ряд сохранённых эпизодов (нажатие сразу запускает видео),
+ * ниже — сетка тайтлов. Долгое нажатие открывает окно «Сохранить в».
+ */
 @Composable
 fun FavoritesScreen(
-    titles: List<Title>,
     favorites: Set<String>,
+    favoriteEpisodes: Set<String>,
     playlists: List<Playlist>,
+    savedEpisodes: Map<String, SavedEpisode>,
+    resolveTitle: (String) -> Title?,
     onOpen: (Title) -> Unit,
+    onPlayEpisode: (SavedEpisode) -> Unit,
+    onSave: (Title) -> Unit,
+    onSaveEpisode: (SavedEpisode) -> Unit,
     onCreatePlaylist: (String) -> Unit,
-    onUpdatePlaylist: (String, Set<String>) -> Unit,
     onDeletePlaylist: (String) -> Unit,
 ) {
-    val favs = remember(titles, favorites) { titles.filter { it.id in favorites } }
     var activeId by rememberSaveable { mutableStateOf<String?>(null) }
     var createDialog by rememberSaveable { mutableStateOf(false) }
-    var editDialog by rememberSaveable { mutableStateOf(false) }
     val active = playlists.firstOrNull { it.id == activeId }
-    val visible = if (active != null) favs.filter { it.id in active.titleIds } else favs
+    val titleIds = active?.titleIds ?: favorites
+    val episodeKeys = active?.episodeKeys ?: favoriteEpisodes
+    val titles = remember(titleIds, resolveTitle) { titleIds.mapNotNull(resolveTitle) }
+    val episodes = remember(episodeKeys, savedEpisodes) {
+        episodeKeys.mapNotNull { savedEpisodes[it] }.sortedWith(compareBy({ it.titleName }, { it.number }))
+    }
 
     TitleGrid(
         header = {
@@ -197,8 +218,6 @@ fun FavoritesScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 if (active != null) {
-                    GlassIconButton(R.drawable.ri_edit_line, stringResource(R.string.playlist_edit), { editDialog = true })
-                    Spacer(Modifier.width(8.dp))
                     GlassIconButton(
                         R.drawable.ri_delete_bin_line,
                         stringResource(R.string.playlist_delete),
@@ -220,12 +239,44 @@ fun FavoritesScreen(
                     contentPadding = PaddingValues(0.dp),
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(titlesCount(visible.size), color = Ecchi.Dim, fontSize = 12.sp)
+            if (episodes.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    "${stringResource(R.string.section_episodes)} · ${episodesCount(episodes.size)}",
+                    color = Ecchi.Paper,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(episodes, key = { it.key }) { episode ->
+                        SavedEpisodeCard(
+                            episode,
+                            onClick = { onPlayEpisode(episode) },
+                            onLongClick = { onSaveEpisode(episode) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+            if (titles.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    "${stringResource(R.string.section_titles)} · ${titlesCount(titles.size)}",
+                    color = Ecchi.Paper,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         },
-        titles = visible,
-        emptyText = stringResource(if (active != null) R.string.playlist_empty else R.string.favorites_empty),
+        titles = titles,
+        emptyText = if (episodes.isEmpty()) {
+            stringResource(if (active != null) R.string.playlist_empty else R.string.favorites_empty)
+        } else {
+            null
+        },
         onOpen = onOpen,
+        onLongPress = onSave,
     )
 
     if (createDialog) {
@@ -237,16 +288,55 @@ fun FavoritesScreen(
             onDismiss = { createDialog = false },
         )
     }
-    if (editDialog && active != null) {
-        EditPlaylistDialog(
-            playlist = active,
-            favorites = favs,
-            onSave = {
-                onUpdatePlaylist(active.id, it)
-                editDialog = false
-            },
-            onDismiss = { editDialog = false },
-        )
+}
+
+/** Карточка сохранённого эпизода: кадр 16:9, название тайтла и номер. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SavedEpisodeCard(
+    episode: SavedEpisode,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .width(196.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Ecchi.Surface)
+            .combinedClickable(onLongClick = onLongClick, onClick = onClick)
+    ) {
+        Box {
+            RemoteImage(
+                episode.thumb,
+                episode.key,
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f),
+                fallbackUrl = episode.poster,
+            )
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Ecchi.Accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ri_play_fill), null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                episode.titleName,
+                color = Ecchi.Paper,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(stringResource(R.string.episode_n, episode.number), color = Ecchi.Muted, fontSize = 12.sp)
+        }
     }
 }
 
@@ -275,64 +365,19 @@ private fun CreatePlaylistDialog(onCreate: (String) -> Unit, onDismiss: () -> Un
 }
 
 @Composable
-private fun EditPlaylistDialog(
-    playlist: Playlist,
-    favorites: List<Title>,
-    onSave: (Set<String>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var selected by rememberSaveable(playlist.id) { mutableStateOf(playlist.titleIds) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Ecchi.SurfaceHigh,
-        title = { Text(playlist.name) },
-        text = {
-            if (favorites.isEmpty()) {
-                Text(stringResource(R.string.playlist_need_favorites))
-            } else {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(favorites.size, key = { favorites[it].id }) { index ->
-                        val title = favorites[index]
-                        val checked = title.id in selected
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { selected = if (checked) selected - title.id else selected + title.id }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = checked,
-                                onCheckedChange = { selected = if (it) selected + title.id else selected - title.id },
-                                colors = CheckboxDefaults.colors(checkedColor = Ecchi.Accent),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(title.title, color = Ecchi.Paper, maxLines = 2)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(selected) }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
-
-@Composable
 private fun TitleGrid(
     header: @Composable () -> Unit,
     titles: List<Title>,
-    emptyText: String,
+    emptyText: String?,
     onOpen: (Title) -> Unit,
+    onLongPress: (Title) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(Ecchi.Ink),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 128.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = NAV_BAR_SPACE + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -342,13 +387,18 @@ private fun TitleGrid(
                 Spacer(Modifier.height(4.dp))
             }
         }
-        if (titles.isEmpty()) {
+        if (titles.isEmpty() && emptyText != null) {
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
                 Text(emptyText, color = Ecchi.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 40.dp))
             }
         }
         items(titles, key = { it.id }, contentType = { "poster" }) { t ->
-            PosterCard(t, onClick = { onOpen(t) }, modifier = Modifier.animateItem().aspectRatio(0.7f))
+            PosterCard(
+                t,
+                onClick = { onOpen(t) },
+                modifier = Modifier.animateItem().aspectRatio(0.7f),
+                onLongClick = { onLongPress(t) },
+            )
         }
     }
 }

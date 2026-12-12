@@ -9,7 +9,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +45,6 @@ import cc.skysparkle.ecchi.R
 import cc.skysparkle.ecchi.data.Title
 import cc.skysparkle.ecchi.ui.components.BrandMark
 import cc.skysparkle.ecchi.ui.components.Dots
-import cc.skysparkle.ecchi.ui.components.GlassIconButton
 import cc.skysparkle.ecchi.ui.components.PillButton
 import cc.skysparkle.ecchi.ui.components.PosterShelf
 import cc.skysparkle.ecchi.ui.components.RatingBadge
@@ -63,6 +63,7 @@ fun HomeScreen(
     onOpen: (Title) -> Unit,
     onGenre: (String, String?) -> Unit,
     onRetry: () -> Unit,
+    onSave: (Title) -> Unit,
 ) {
     val featured = remember(titles) { titles.take(6) }
     val genreSections = remember(titles) {
@@ -91,7 +92,6 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BrandMark(Modifier.weight(1f))
-                GlassIconButton(R.drawable.ri_refresh_line, stringResource(R.string.action_refresh), onRetry)
             }
         }
         if (error != null) {
@@ -115,14 +115,14 @@ fun HomeScreen(
             else -> {
                 item(key = "featured", contentType = "featured") {
                     // Ключ по id, а не по всему списку: догрузка эпизодов не сбрасывает карусель.
-                    key(featured.map { it.id }) { FeaturedCarousel(featured, onOpen) }
+                    key(featured.map { it.id }) { FeaturedCarousel(featured, onOpen, onSave) }
                     Spacer(Modifier.height(24.dp))
                 }
                 item(key = "new", contentType = "shelf") {
                     Column(Modifier.animateItem()) {
                     SectionHeader(stringResource(R.string.section_new))
                     Spacer(Modifier.height(10.dp))
-                    PosterShelf(titles, onOpen)
+                    PosterShelf(titles, onOpen, onLongPress = onSave)
                     }
                 }
                 genreSections.forEach { (genre, genreTitles) ->
@@ -135,7 +135,7 @@ fun HomeScreen(
                             onAction = { onGenre(genre, genreTitles.firstNotNullOfOrNull { it.genreUrls[genre] }) },
                         )
                         Spacer(Modifier.height(10.dp))
-                        PosterShelf(genreTitles, onOpen)
+                        PosterShelf(genreTitles, onOpen, onLongPress = onSave)
                       }
                     }
                 }
@@ -145,8 +145,9 @@ fun HomeScreen(
 }
 
 /** Карусель с увеличенной центральной карточкой; название и жанры — под ней, как в референсе. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit) {
+private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit, onSave: (Title) -> Unit) {
     if (items.isEmpty()) return
     val pager = rememberPagerState { items.size }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -174,7 +175,7 @@ private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit) {
                         alpha = mix(1f, 0.5f, offset)
                     }
                     .clip(RoundedCornerShape(28.dp))
-                    .clickable { onOpen(t) }
+                    .combinedClickable(onLongClick = { onSave(t) }) { onOpen(t) }
             ) {
                 RemoteImage(t.poster, t.id, Modifier.matchParentSize(), fallbackUrl = t.backdrop)
                 Box(

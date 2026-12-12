@@ -8,7 +8,6 @@
     <string name="action_cancel">Atšaukti</string>
     <string name="action_clear">Išvalyti</string>
     <string name="action_create">Sukurti</string>
-    <string name="action_refresh">Atnaujinti</string>
     <string name="action_retry">Bandyti dar kartą</string>
     <string name="action_save">Išsaugoti</string>
     <string name="action_watch">Žiūrėti</string>
@@ -24,7 +23,6 @@
     <string name="error_title">Nepavyko įkelti kūrinio.</string>
     <string name="favorite_add">Į mėgstamus</string>
     <string name="favorite_remove">Pašalinti iš mėgstamų</string>
-    <string name="favorites_empty">Kūrinio puslapyje bakstelėkite ♡ ir jis atsiras čia.</string>
     <string name="filter_all">Visi</string>
     <string name="gate_confirm">Man 18+</string>
     <string name="gate_exit">Išeiti</string>
@@ -36,10 +34,7 @@
     <string name="no_episodes">Serijų dar nėra</string>
     <string name="nothing_found">Nieko nerasta</string>
     <string name="playlist_delete">Ištrinti grojaraštį</string>
-    <string name="playlist_edit">Redaguoti grojaraštį</string>
-    <string name="playlist_empty">Grojaraštis tuščias. Bakstelėkite pieštuką ir pridėkite kūrinių.</string>
     <string name="playlist_name">Pavadinimas</string>
-    <string name="playlist_need_favorites">Pirmiausia pridėkite kūrinių į mėgstamus.</string>
     <string name="playlist_new">Naujas grojaraštis</string>
     <string name="search_hint">Pavadinimas arba žanras</string>
     <string name="searching">Ieškoma…</string>
@@ -50,6 +45,22 @@
     <string name="stat_rating">įvertinimas</string>
     <string name="stat_year">metai</string>
     <string name="title_not_found">Kūrinys nerastas</string>
+
+    <string name="save_title">Išsaugoti į</string>
+    <string name="section_playlists">Grojaraščiai</string>
+    <string name="playlist_add">Pridėti į grojaraštį</string>
+    <string name="favorite_episode_add">Pridėti seriją į mėgstamus</string>
+    <string name="favorite_episode_remove">Pašalinti seriją iš mėgstamų</string>
+    <string name="section_titles">Kūriniai</string>
+    <string name="favorites_empty">Bakstelėkite ♡ kūrinio puslapyje ar grotuve arba ilgai palaikykite plakatą, kad išsaugotumėte čia.</string>
+    <string name="playlist_empty">Grojaraštis tuščias. Pridėkite kūrinių ir serijų grojaraščio mygtuku arba ilgai palaikę plakatą.</string>
+
+    <plurals name="episodes_count">
+        <item quantity="one">%d serija</item>
+        <item quantity="few">%d serijos</item>
+        <item quantity="many">%d serijos</item>
+        <item quantity="other">%d serijų</item>
+    </plurals>
 
     <plurals name="titles_count">
         <item quantity="one">%d kūrinys</item>

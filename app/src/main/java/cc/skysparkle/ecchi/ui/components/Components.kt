@@ -28,7 +28,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,6 +85,10 @@ fun formatRating(rating: Double): String = String.format(Locale.US, "%.1f", rati
 @Composable
 fun titlesCount(count: Int): String =
     LocalContext.current.resources.getQuantityString(R.plurals.titles_count, count, count)
+
+@Composable
+fun episodesCount(count: Int): String =
+    LocalContext.current.resources.getQuantityString(R.plurals.episodes_count, count, count)
 
 /* ---------- Изображения ---------- */
 
@@ -526,12 +532,14 @@ fun Dots(count: Int, current: Int, modifier: Modifier = Modifier) {
 
 /* ---------- Карточки ---------- */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PosterCard(
     title: Title,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale by pressScale(interaction, pressed = 0.96f)
@@ -542,7 +550,13 @@ fun PosterCard(
                 scaleY = scale
             }
             .clip(RoundedCornerShape(if (compact) 16.dp else 20.dp))
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+            // Долгое нажатие на постер открывает окно «Сохранить в».
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
     ) {
         RemoteImage(title.poster, title.id, Modifier.matchParentSize(), fallbackUrl = title.backdrop)
         Box(
@@ -581,6 +595,7 @@ fun PosterShelf(
     titles: List<Title>,
     onOpen: (Title) -> Unit,
     modifier: Modifier = Modifier,
+    onLongPress: ((Title) -> Unit)? = null,
 ) {
     LazyRow(
         modifier,
@@ -588,7 +603,13 @@ fun PosterShelf(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(titles, key = { it.id }) { t ->
-            PosterCard(t, onClick = { onOpen(t) }, modifier = Modifier.size(width = 124.dp, height = 180.dp), compact = true)
+            PosterCard(
+                t,
+                onClick = { onOpen(t) },
+                modifier = Modifier.size(width = 124.dp, height = 180.dp),
+                compact = true,
+                onLongClick = onLongPress?.let { press -> { press(t) } },
+            )
         }
     }
 }

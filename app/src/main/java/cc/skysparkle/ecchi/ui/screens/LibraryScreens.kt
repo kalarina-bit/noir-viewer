@@ -348,7 +348,7 @@ private fun TitleGrid(
             }
         }
         items(titles, key = { it.id }, contentType = { "poster" }) { t ->
-            PosterCard(t, onClick = { onOpen(t) }, modifier = Modifier.aspectRatio(0.7f))
+            PosterCard(t, onClick = { onOpen(t) }, modifier = Modifier.animateItem().aspectRatio(0.7f))
         }
     }
 }

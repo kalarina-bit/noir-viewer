@@ -1,6 +1,14 @@
 package cc.skysparkle.ecchi.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -43,6 +50,7 @@ import cc.skysparkle.ecchi.ui.components.PosterShelf
 import cc.skysparkle.ecchi.ui.components.RatingBadge
 import cc.skysparkle.ecchi.ui.components.RemoteImage
 import cc.skysparkle.ecchi.ui.components.SectionHeader
+import cc.skysparkle.ecchi.ui.components.SkeletonBox
 import cc.skysparkle.ecchi.ui.components.mix
 import cc.skysparkle.ecchi.ui.theme.Ecchi
 import kotlin.math.absoluteValue
@@ -91,14 +99,7 @@ fun HomeScreen(
         }
 
         when {
-            loading && titles.isEmpty() -> item(key = "loading", contentType = "loading") {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(360.dp),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(color = Ecchi.Accent, strokeWidth = 2.dp) }
-            }
+            loading && titles.isEmpty() -> item(key = "loading", contentType = "loading") { HomeSkeleton() }
 
             titles.isEmpty() && error == null -> item(key = "empty", contentType = "empty") {
                 Text(
@@ -118,12 +119,15 @@ fun HomeScreen(
                     Spacer(Modifier.height(24.dp))
                 }
                 item(key = "new", contentType = "shelf") {
+                    Column(Modifier.animateItem()) {
                     SectionHeader(stringResource(R.string.section_new))
                     Spacer(Modifier.height(10.dp))
                     PosterShelf(titles, onOpen)
+                    }
                 }
                 genreSections.forEach { (genre, genreTitles) ->
                     item(key = "genre:$genre", contentType = "shelf") {
+                      Column(Modifier.animateItem()) {
                         Spacer(Modifier.height(20.dp))
                         SectionHeader(
                             genre,
@@ -132,6 +136,7 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         PosterShelf(genreTitles, onOpen)
+                      }
                     }
                 }
             }
@@ -183,26 +188,76 @@ private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit) {
         val current = items.getOrNull(pager.currentPage)
         if (current != null) {
             Spacer(Modifier.height(18.dp))
-            Text(
-                current.title,
-                color = Ecchi.Paper,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-            val subtitle = listOfNotNull(
-                current.year.takeIf { it > 0 }?.toString(),
-                current.genres.take(3).joinToString(", ").ifBlank { null },
-            ).joinToString("  ·  ")
-            if (subtitle.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(subtitle, color = Ecchi.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Название и жанры плавно сменяются вместе с карточкой.
+            AnimatedContent(
+                targetState = current,
+                transitionSpec = {
+                    (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 4 }) togetherWith fadeOut(tween(160))
+                },
+                contentKey = { it.id },
+                label = "featuredTitle",
+            ) { title ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        title.title,
+                        color = Ecchi.Paper,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                    val subtitle = listOfNotNull(
+                        title.year.takeIf { it > 0 }?.toString(),
+                        title.genres.take(3).joinToString(", ").ifBlank { null },
+                    ).joinToString("  ·  ")
+                    if (subtitle.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(subtitle, color = Ecchi.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
             Spacer(Modifier.height(14.dp))
             Dots(items.size, pager.currentPage)
+        }
+    }
+}
+
+/** Скелет главной, пока каталог грузится: карусель, подпись и две полки. */
+@Composable
+private fun HomeSkeleton() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SkeletonBox(
+            Modifier
+                .padding(horizontal = 64.dp)
+                .fillMaxWidth()
+                .height(340.dp),
+            radius = 28.dp,
+        )
+        Spacer(Modifier.height(18.dp))
+        SkeletonBox(Modifier.width(180.dp).height(22.dp), radius = 8.dp)
+        Spacer(Modifier.height(8.dp))
+        SkeletonBox(Modifier.width(140.dp).height(12.dp), radius = 6.dp)
+        repeat(2) {
+            Spacer(Modifier.height(28.dp))
+            SkeletonBox(
+                Modifier
+                    .padding(horizontal = 20.dp)
+                    .align(Alignment.Start)
+                    .width(110.dp)
+                    .height(16.dp),
+                radius = 6.dp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(4) { SkeletonBox(Modifier.width(124.dp).height(180.dp)) }
+            }
         }
     }
 }

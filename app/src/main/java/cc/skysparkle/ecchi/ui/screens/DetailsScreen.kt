@@ -20,7 +20,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -60,11 +69,24 @@ fun DetailsScreen(
 ) {
     var expanded by rememberSaveable(title.id) { mutableStateOf(false) }
     val hasEpisodes = title.episodes.isNotEmpty()
+    val listState = rememberLazyListState()
+
+    // Сердце «подпрыгивает», когда тайтл добавляют в избранное или убирают из него.
+    val heartScale = remember { Animatable(1f) }
+    var favoriteSeen by remember { mutableStateOf(isFavorite) }
+    LaunchedEffect(isFavorite) {
+        if (favoriteSeen != isFavorite) {
+            favoriteSeen = isFavorite
+            heartScale.animateTo(1.35f, tween(110))
+            heartScale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
+        }
+    }
 
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(Ecchi.Ink)
+            .background(Ecchi.Ink),
+        state = listState,
     ) {
         // Обложка: назад и избранное сверху, крупное название снизу.
         item(key = "hero") {
@@ -72,8 +94,20 @@ fun DetailsScreen(
                 Modifier
                     .fillMaxWidth()
                     .height(420.dp)
+                    .clipToBounds()
             ) {
-                RemoteImage(title.poster, title.id, Modifier.matchParentSize())
+                // Обложка уезжает медленнее списка — лёгкий параллакс.
+                RemoteImage(
+                    title.poster,
+                    title.id,
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            if (listState.firstVisibleItemIndex == 0) {
+                                translationY = listState.firstVisibleItemScrollOffset * 0.45f
+                            }
+                        },
+                )
                 Box(
                     Modifier
                         .matchParentSize()
@@ -99,6 +133,7 @@ fun DetailsScreen(
                         stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add),
                         onToggleFavorite,
                         tint = if (isFavorite) Ecchi.Accent else Ecchi.Paper,
+                        iconScale = { heartScale.value },
                     )
                 }
                 Text(
@@ -191,7 +226,7 @@ fun DetailsScreen(
             }
         }
         itemsIndexed(title.episodes, key = { _, ep -> ep.sourceId ?: ep.number }) { index, ep ->
-            EpisodeRow(ep) { onPlay(index) }
+            Box(Modifier.animateItem()) { EpisodeRow(ep) { onPlay(index) } }
         }
 
         item(key = "bottom") { Spacer(Modifier.navigationBarsPadding().height(32.dp)) }

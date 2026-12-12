@@ -4,6 +4,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -89,7 +102,15 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             .fillMaxSize()
             .background(Ecchi.Ink)
     ) {
-        NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            nav,
+            startDestination = Routes.HOME,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(180)) },
+            popEnterTransition = { fadeIn(tween(220)) },
+            popExitTransition = { fadeOut(tween(180)) },
+        ) {
             composable(Routes.HOME) {
                 HomeScreen(
                     titles = state.titles,
@@ -119,7 +140,13 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onDeletePlaylist = vm::deletePlaylist,
                 )
             }
-            composable(Routes.TITLE) { entry ->
+            composable(
+                Routes.TITLE,
+                enterTransition = { pushIn() },
+                exitTransition = { pushOut() },
+                popEnterTransition = { popIn() },
+                popExitTransition = { popOut() },
+            ) { entry ->
                 val id = entry.arguments?.getString("id")
                 val t = state.byId[id]
                 when {
@@ -143,6 +170,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             composable(
                 Routes.PLAY,
                 arguments = listOf(navArgument("ep") { type = NavType.IntType }),
+                enterTransition = { pushIn() },
+                exitTransition = { pushOut() },
+                popEnterTransition = { popIn() },
+                popExitTransition = { popOut() },
             ) { entry ->
                 val t = state.byId[entry.arguments?.getString("id")]
                 val ep = entry.arguments?.getInt("ep") ?: 0
@@ -168,19 +199,44 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             }
         }
 
-        if (route != null && tabs.any { it.route == route }) {
+        // Меню уезжает вниз на страницах тайтла и плеера и возвращается на вкладках.
+        val onTab = route != null && tabs.any { it.route == route }
+        var lastTab by remember { mutableStateOf(Routes.HOME) }
+        LaunchedEffect(route) {
+            if (route != null && tabs.any { it.route == route }) lastTab = route
+        }
+        AnimatedVisibility(
+            visible = onTab,
+            enter = slideInVertically(tween(280)) { it } + fadeIn(tween(280)),
+            exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(220)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 14.dp),
+        ) {
             PillNavBar(
                 items = tabs,
-                selected = route,
+                selected = lastTab,
                 onSelect = { nav.switchTab(it.route) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 14.dp),
             )
         }
     }
 }
+
+private const val NAV_MS = 300
+
+/** Новый экран выезжает справа, прежний чуть сдвигается влево и гаснет. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushIn(): EnterTransition =
+    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(NAV_MS)) + fadeIn(tween(NAV_MS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushOut(): ExitTransition =
+    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(NAV_MS)) { it / 4 } + fadeOut(tween(NAV_MS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popIn(): EnterTransition =
+    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(NAV_MS)) { it / 4 } + fadeIn(tween(NAV_MS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popOut(): ExitTransition =
+    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(NAV_MS)) + fadeOut(tween(NAV_MS))
 
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {

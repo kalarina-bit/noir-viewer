@@ -1,6 +1,29 @@
 package cc.skysparkle.ecchi.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.State
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -72,7 +95,12 @@ fun RemoteImage(
     contentScale: ContentScale = ContentScale.Crop,
 ) {
     var failed by remember(url) { mutableStateOf(false) }
-    Box(modifier.background(Ecchi.Surface)) {
+    var loading by remember(url) { mutableStateOf(!url.isNullOrBlank()) }
+    Box(
+        modifier
+            .background(Ecchi.Surface)
+            .then(if (loading) Modifier.shimmer() else Modifier)
+    ) {
         if (url.isNullOrBlank() || failed) {
             GenerativeArt(seed, Modifier.matchParentSize())
         } else {
@@ -80,11 +108,62 @@ fun RemoteImage(
                 model = url,
                 contentDescription = null,
                 contentScale = contentScale,
-                onError = { failed = true },
+                onSuccess = { loading = false },
+                onError = {
+                    failed = true
+                    loading = false
+                },
                 modifier = Modifier.matchParentSize(),
             )
         }
     }
+}
+
+/* ---------- Анимации ---------- */
+
+/** Светлая полоса, бегущая по заглушке, пока данные грузятся. */
+fun Modifier.shimmer(): Modifier = composed {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val progress by transition.animateFloat(
+        initialValue = -0.5f,
+        targetValue = 1.5f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing)),
+        label = "shimmerProgress",
+    )
+    drawWithContent {
+        drawContent()
+        val center = progress * size.width
+        val half = size.width * 0.45f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.07f), Color.Transparent),
+                start = Offset(center - half, 0f),
+                end = Offset(center + half, size.height),
+            )
+        )
+    }
+}
+
+/** Пустая карточка-заглушка с мерцанием. */
+@Composable
+fun SkeletonBox(modifier: Modifier = Modifier, radius: Dp = 16.dp) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(radius))
+            .background(Ecchi.Surface)
+            .shimmer()
+    )
+}
+
+/** Лёгкое «вдавливание» кнопки при нажатии. */
+@Composable
+private fun pressScale(interaction: MutableInteractionSource, pressed: Float = 0.92f): State<Float> {
+    val isPressed by interaction.collectIsPressedAsState()
+    return animateFloatAsState(
+        targetValue = if (isPressed) pressed else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        label = "press",
+    )
 }
 
 private class ArtSpec(val top: Color, val bottom: Color, val blobs: List<FloatArray>)
@@ -150,17 +229,36 @@ fun GlassIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
     tint: Color = Ecchi.Paper,
+    iconScale: () -> Float = { 1f },
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val scale by pressScale(interaction)
+    val animatedTint by animateColorAsState(tint, tween(250), label = "glassTint")
     Box(
         modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(Ecchi.Scrim)
             .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f))
+        Icon(
+            painterResource(icon),
+            contentDescription,
+            tint = animatedTint,
+            modifier = Modifier
+                .size(size * 0.5f)
+                .graphicsLayer {
+                    val s = iconScale()
+                    scaleX = s
+                    scaleY = s
+                },
+        )
     }
 }
 
@@ -175,35 +273,52 @@ fun PillButton(
     enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(50)
+    val interaction = remember { MutableInteractionSource() }
+    val scale by pressScale(interaction, pressed = 0.96f)
+    val background by animateColorAsState(
+        if (primary && enabled) Ecchi.Accent else Ecchi.SurfaceHigh, tween(300), label = "pillBg",
+    )
+    val outline by animateColorAsState(
+        if (primary && enabled) Ecchi.Accent else Ecchi.Line, tween(300), label = "pillLine",
+    )
+    val fg by animateColorAsState(if (enabled) Color.White else Ecchi.Muted, tween(300), label = "pillFg")
     Row(
         modifier
             .height(height)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
-            .background(
-                when {
-                    !enabled -> Ecchi.SurfaceHigh
-                    primary -> Ecchi.Accent
-                    else -> Ecchi.SurfaceHigh
-                }
+            .background(background)
+            .border(1.dp, outline, shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick,
             )
-            .border(1.dp, if (primary && enabled) Ecchi.Accent else Ecchi.Line, shape)
-            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = if (height < 44.dp) 14.dp else 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val fg = if (enabled) Color.White else Ecchi.Muted
         if (icon != null) {
             Icon(painterResource(icon), null, tint = fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(
-            text,
-            color = fg,
-            fontSize = if (height < 44.dp) 13.sp else 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
+        AnimatedContent(
+            targetState = text,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+            label = "pillText",
+        ) { label ->
+            Text(
+                label,
+                color = fg,
+                fontSize = if (height < 44.dp) 13.sp else 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -225,19 +340,22 @@ fun RatingBadge(rating: Double, modifier: Modifier = Modifier) {
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
+    val background by animateColorAsState(if (selected) Ecchi.Paper else Ecchi.Surface, tween(220), label = "chipBg")
+    val outline by animateColorAsState(if (selected) Ecchi.Paper else Ecchi.Line, tween(220), label = "chipLine")
+    val textColor by animateColorAsState(if (selected) Ecchi.Ink else Ecchi.Muted, tween(220), label = "chipText")
     Box(
         modifier
             .height(32.dp)
             .clip(shape)
-            .background(if (selected) Ecchi.Paper else Ecchi.Surface)
-            .border(1.dp, if (selected) Ecchi.Paper else Ecchi.Line, shape)
+            .background(background)
+            .border(1.dp, outline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) Ecchi.Ink else Ecchi.Muted,
+            color = textColor,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -274,7 +392,7 @@ data class NavItem(
     val label: String,
 )
 
-/** Плавающий таб-бар-«таблетка»: активный пункт — розовый круг. */
+/** Плавающий таб-бар-«таблетка»: розовый круг перетекает к выбранному пункту. */
 @Composable
 fun PillNavBar(
     items: List<NavItem>,
@@ -282,30 +400,46 @@ fun PillNavBar(
     onSelect: (NavItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val itemSize = 48.dp
+    val gap = 6.dp
+    val index = items.indexOfFirst { it.route == selected }.coerceAtLeast(0)
+    val indicatorX by animateDpAsState(
+        targetValue = (itemSize + gap) * index,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+        label = "navIndicator",
+    )
+    Box(
         modifier
             .clip(RoundedCornerShape(50))
             .background(Ecchi.SurfaceHigh.copy(alpha = 0.96f))
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
             .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items.forEach { item ->
-            val active = item.route == selected
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(if (active) Ecchi.Accent else Color.Transparent)
-                    .clickable { onSelect(item) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(if (active) item.activeIcon else item.icon),
-                    item.label,
-                    tint = if (active) Color.White else Ecchi.Muted,
-                    modifier = Modifier.size(22.dp),
-                )
+        Box(
+            Modifier
+                .offset { IntOffset(indicatorX.roundToPx(), 0) }
+                .size(itemSize)
+                .clip(CircleShape)
+                .background(Ecchi.Accent)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            items.forEach { item ->
+                val active = item.route == selected
+                val tint by animateColorAsState(if (active) Color.White else Ecchi.Muted, tween(250), label = "navTint")
+                Box(
+                    Modifier
+                        .size(itemSize)
+                        .clip(CircleShape)
+                        .clickable { onSelect(item) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (active) item.activeIcon else item.icon),
+                        item.label,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -365,12 +499,15 @@ fun StatRow(stats: List<Pair<String, String>>, modifier: Modifier = Modifier) {
 fun Dots(count: Int, current: Int, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         repeat(count) { i ->
+            val active = i == current
+            val width by animateDpAsState(if (active) 14.dp else 4.dp, spring(stiffness = Spring.StiffnessMediumLow), label = "dotWidth")
+            val color by animateColorAsState(if (active) Ecchi.Accent else Ecchi.Dim, tween(250), label = "dotColor")
             Box(
                 Modifier
                     .height(4.dp)
-                    .width(if (i == current) 14.dp else 4.dp)
+                    .width(width)
                     .clip(CircleShape)
-                    .background(if (i == current) Ecchi.Accent else Ecchi.Dim)
+                    .background(color)
             )
         }
     }
@@ -385,10 +522,16 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val scale by pressScale(interaction, pressed = 0.96f)
     Box(
         modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(if (compact) 16.dp else 20.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
     ) {
         RemoteImage(title.poster, title.id, Modifier.matchParentSize())
         Box(

@@ -1,4 +1,4 @@
-# Ecchi — каталог и плеер аниме 18+ (Kotlin + Jetpack Compose)
+# Ecchi — каталог (Kotlin + Jetpack Compose)
 
 ## Сборка в Android Studio
 1. Откройте папку проекта через **File → Open**.

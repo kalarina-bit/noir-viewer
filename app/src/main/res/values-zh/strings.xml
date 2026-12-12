@@ -19,6 +19,7 @@
     <string name="error_episode">无法加载这一集。</string>
     <string name="error_genre">无法加载该类型。</string>
     <string name="error_no_video">这一集没有可播放的视频源。</string>
+    <string name="error_playback">该视频无法播放。请重试或选择其他剧集。</string>
     <string name="error_search">搜索失败，请重试。</string>
     <string name="error_title">无法加载该作品。</string>
     <string name="favorite_add">加入收藏</string>

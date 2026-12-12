@@ -19,6 +19,7 @@
     <string name="error_episode">Nepavyko įkelti serijos.</string>
     <string name="error_genre">Nepavyko įkelti žanro.</string>
     <string name="error_no_video">Ši serija neturi paleidžiamo vaizdo šaltinio.</string>
+    <string name="error_playback">Šio vaizdo įrašo nepavyksta paleisti. Bandykite dar kartą arba pasirinkite kitą seriją.</string>
     <string name="error_search">Paieška nepavyko. Bandykite dar kartą.</string>
     <string name="error_title">Nepavyko įkelti kūrinio.</string>
     <string name="favorite_add">Į mėgstamus</string>

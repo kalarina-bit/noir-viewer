@@ -193,6 +193,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                             }
                         },
                         onOpenTitle = openTitle,
+                        onPlaybackError = { failedUrl -> vm.playbackFailed(t.id, ep, failedUrl) },
+                        onRetry = { vm.retryEpisode(t.id, ep) },
                         onBack = { nav.popBackStack() },
                     )
                 }

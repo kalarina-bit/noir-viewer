@@ -21,6 +21,7 @@
     <string name="error_episode">Couldn\'t load this episode.</string>
     <string name="error_genre">Couldn\'t load this genre.</string>
     <string name="error_no_video">This episode has no playable video source.</string>
+    <string name="error_playback">This video won\'t play. Try again or pick another episode.</string>
     <string name="error_search">Search failed. Try again.</string>
     <string name="error_title">Couldn\'t load this title.</string>
     <string name="favorite_add">Add to favorites</string>

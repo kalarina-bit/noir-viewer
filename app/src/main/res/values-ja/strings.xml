@@ -19,6 +19,7 @@
     <string name="error_episode">エピソードを読み込めませんでした。</string>
     <string name="error_genre">ジャンルを読み込めませんでした。</string>
     <string name="error_no_video">このエピソードには再生できる動画ソースがありません。</string>
+    <string name="error_playback">この動画を再生できません。もう一度試すか、別のエピソードを選んでください。</string>
     <string name="error_search">検索に失敗しました。もう一度お試しください。</string>
     <string name="error_title">作品を読み込めませんでした。</string>
     <string name="favorite_add">お気に入りに追加</string>

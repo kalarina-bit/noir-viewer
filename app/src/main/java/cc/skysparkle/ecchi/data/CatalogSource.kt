@@ -16,8 +16,8 @@ class CatalogSource {
     suspend fun loadTitle(title: Title): Title =
         provider.loadTitle(title)
 
-    suspend fun loadEpisode(title: Title, episode: Episode): Episode =
-        provider.loadEpisode(title, episode)
+    suspend fun loadEpisode(title: Title, episode: Episode, exclude: Set<String> = emptySet()): Episode =
+        provider.loadEpisode(title, episode, exclude)
 
     private suspend fun request(
         label: String,

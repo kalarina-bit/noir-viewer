@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
@@ -74,6 +75,7 @@ import cc.skysparkle.ecchi.data.Title
 import cc.skysparkle.ecchi.data.WatchHentaiProvider
 import cc.skysparkle.ecchi.ui.components.Chip
 import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.PillButton
 import cc.skysparkle.ecchi.ui.components.PosterShelf
 import cc.skysparkle.ecchi.ui.components.RemoteImage
 import cc.skysparkle.ecchi.ui.components.formatRating
@@ -91,6 +93,8 @@ fun PlayerScreen(
     catalog: List<Title>,
     onEpisode: (Int) -> Unit,
     onOpenTitle: (Title) -> Unit,
+    onPlaybackError: (url: String) -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -103,10 +107,16 @@ fun PlayerScreen(
 
     val hasNext = episodeIndex + 1 < title.episodes.size
     val playNext by rememberUpdatedState(newValue = { if (hasNext) onEpisode(episodeIndex + 1) })
+    val reportError by rememberUpdatedState(onPlaybackError)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) playNext()
+            }
+
+            // Ссылка не открылась (404, неверный формат, обрыв) — просим модель найти другую.
+            override fun onPlayerError(error: PlaybackException) {
+                if (url != null) reportError(url)
             }
         }
         player?.addListener(listener)
@@ -133,20 +143,33 @@ fun PlayerScreen(
             .background(Ecchi.Ink),
     ) {
         val landscape = maxWidth > maxHeight
-        val fullscreen = landscape && maxHeight < 600.dp
-        val toggleFullscreen = {
-            activity?.requestedOrientation = if (landscape) {
-                ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+        val tablet = minOf(maxWidth, maxHeight) >= 600.dp
+        // Полный экран включается кнопкой плеера на любом устройстве,
+        // а на телефоне ещё и сам при повороте в альбомную ориентацию.
+        var fullscreenRequested by rememberSaveable { mutableStateOf(false) }
+        val fullscreen = fullscreenRequested || (landscape && !tablet)
+        val toggleFullscreen: () -> Unit = {
+            if (fullscreen) {
+                fullscreenRequested = false
+                activity?.requestedOrientation = if (tablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+                }
             } else {
-                ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+                fullscreenRequested = true
+                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
         }
         ImmersiveMode(enabled = fullscreen)
         // «Назад» в полноэкранном режиме сначала сворачивает видео.
         BackHandler(enabled = fullscreen, onBack = toggleFullscreen)
+        val surface: @Composable (Modifier) -> Unit = { modifier ->
+            VideoSurface(player, fullscreen, isLoading, error, toggleFullscreen, onRetry, modifier)
+        }
 
         when {
-            fullscreen -> VideoSurface(player, isLoading, error, toggleFullscreen, Modifier.fillMaxSize())
+            fullscreen -> surface(Modifier.fillMaxSize())
 
             maxWidth >= 840.dp -> Row(Modifier.fillMaxSize().statusBarsPadding()) {
                 Column(
@@ -156,7 +179,7 @@ fun PlayerScreen(
                         .verticalScroll(rememberScrollState()),
                 ) {
                     PlayerHeader(title, episodeIndex, onBack)
-                    VideoSurface(player, isLoading, error, toggleFullscreen, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                    surface(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                     EpisodeSwitcher(title, episodeIndex, onEpisode)
                     PlayerInfo(title)
                 }
@@ -170,7 +193,7 @@ fun PlayerScreen(
                     .verticalScroll(rememberScrollState()),
             ) {
                 PlayerHeader(title, episodeIndex, onBack)
-                VideoSurface(player, isLoading, error, toggleFullscreen, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                surface(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 EpisodeSwitcher(title, episodeIndex, onEpisode)
                 PlayerInfo(title)
                 if (related.isNotEmpty()) {
@@ -230,9 +253,11 @@ private fun ImmersiveMode(enabled: Boolean) {
 @Composable
 private fun VideoSurface(
     player: ExoPlayer?,
+    fullscreen: Boolean,
     isLoading: Boolean,
     error: String?,
     onToggleFullscreen: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val toggle by rememberUpdatedState(onToggleFullscreen)
@@ -247,19 +272,34 @@ private fun VideoSurface(
                         setFullscreenButtonClickListener { toggle() }
                     }
                 },
-                update = { it.player = player },
+                update = {
+                    it.player = player
+                    it.setFullscreenButtonState(fullscreen)
+                },
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize(),
             )
 
             isLoading -> CircularProgressIndicator(color = Ecchi.Accent, strokeWidth = 2.dp)
 
-            else -> Text(
-                error ?: stringResource(R.string.error_no_video),
-                color = Ecchi.Muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(32.dp),
-            )
+            else -> Column(
+                Modifier.padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    error ?: stringResource(R.string.error_no_video),
+                    color = Ecchi.Muted,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                PillButton(
+                    stringResource(R.string.action_retry),
+                    onClick = onRetry,
+                    primary = false,
+                    icon = R.drawable.ri_refresh_line,
+                    height = 40.dp,
+                )
+            }
         }
     }
 }

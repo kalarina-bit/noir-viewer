@@ -8,7 +8,8 @@ internal interface CatalogProvider {
     suspend fun search(query: String): List<Title>
     suspend fun browseGenre(genre: String, genreUrl: String? = null): List<Title>
     suspend fun loadTitle(title: Title): Title
-    suspend fun loadEpisode(title: Title, episode: Episode): Episode
+    /** Находит прямую ссылку на видео; ссылки из [exclude] уже не запустились и пропускаются. */
+    suspend fun loadEpisode(title: Title, episode: Episode, exclude: Set<String> = emptySet()): Episode
 }
 
 data class CatalogResult(

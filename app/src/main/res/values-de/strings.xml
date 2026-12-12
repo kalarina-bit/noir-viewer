@@ -19,6 +19,7 @@
     <string name="error_episode">Folge konnte nicht geladen werden.</string>
     <string name="error_genre">Genre konnte nicht geladen werden.</string>
     <string name="error_no_video">Für diese Folge gibt es keine abspielbare Videoquelle.</string>
+    <string name="error_playback">Dieses Video lässt sich nicht abspielen. Versuche es erneut oder wähle eine andere Folge.</string>
     <string name="error_search">Suche fehlgeschlagen. Versuche es noch einmal.</string>
     <string name="error_title">Titel konnte nicht geladen werden.</string>
     <string name="favorite_add">Zu Favoriten hinzufügen</string>

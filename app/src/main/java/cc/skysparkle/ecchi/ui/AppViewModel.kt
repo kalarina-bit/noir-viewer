@@ -56,6 +56,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var genreJob: Job? = null
     private val source = CatalogSource()
     private val loadingEpisodeKeys = mutableSetOf<String>()
+    private val failedVideos = mutableMapOf<String, MutableSet<String>>()
 
     private val _state = MutableStateFlow(
         UiState(
@@ -212,27 +213,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (!silent) _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }
+        val exclude = failedVideos[key].orEmpty().toSet()
         viewModelScope.launch {
             try {
-                val loaded = source.loadEpisode(title, episode)
-                _state.update { current ->
-                    current.copy(
-                        titles = current.titles.map { item ->
-                            if (item.id != titleId) item
-                            else item.copy(
-                                episodes = item.episodes.mapIndexed { index, ep ->
-                                    if (index == episodeIndex) ep.copy(video = loaded.video) else ep
-                                }
-                            )
-                        },
-                        episodeLoadingKey = current.episodeLoadingKey.takeUnless { it == key },
-                    )
-                }
+                val loaded = source.loadEpisode(title, episode, exclude)
+                setEpisodeVideo(titleId, episodeIndex, loaded.video)
+                _state.update { it.copy(episodeLoadingKey = it.episodeLoadingKey.takeUnless { k -> k == key }) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 val message = failure(
-                    if (error is NoVideoSourceException) R.string.error_no_video else R.string.error_episode,
+                    when {
+                        error is NoVideoSourceException && exclude.isNotEmpty() -> R.string.error_playback
+                        error is NoVideoSourceException -> R.string.error_no_video
+                        else -> R.string.error_episode
+                    },
                     error,
                 )
                 _state.update {
@@ -242,6 +237,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 loadingEpisodeKeys.remove(key)
             }
+        }
+    }
+
+    /** Плеер не смог открыть ссылку: запоминаем её и ищем следующую (запасной плеер или прямую ссылку). */
+    fun playbackFailed(titleId: String, episodeIndex: Int, url: String) {
+        val key = "$titleId:$episodeIndex"
+        failedVideos.getOrPut(key) { mutableSetOf() }.add(url)
+        Log.w(TAG, "Playback failed: $url")
+        setEpisodeVideo(titleId, episodeIndex, null)
+        loadEpisode(titleId, episodeIndex)
+    }
+
+    /** «Повторить» в плеере: забываем неудачные ссылки и ищем видео заново. */
+    fun retryEpisode(titleId: String, episodeIndex: Int) {
+        failedVideos.remove("$titleId:$episodeIndex")
+        setEpisodeVideo(titleId, episodeIndex, null)
+        loadEpisode(titleId, episodeIndex)
+    }
+
+    private fun setEpisodeVideo(titleId: String, episodeIndex: Int, video: String?) {
+        _state.update { current ->
+            current.copy(
+                titles = current.titles.map { item ->
+                    if (item.id != titleId) item
+                    else item.copy(
+                        episodes = item.episodes.mapIndexed { index, ep ->
+                            if (index == episodeIndex) ep.copy(video = video) else ep
+                        }
+                    )
+                },
+            )
         }
     }
 

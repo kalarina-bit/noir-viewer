@@ -93,10 +93,17 @@ internal class WatchHentaiProvider(
         )
     }
 
-    override suspend fun loadEpisode(title: Title, episode: Episode): Episode =
+    override suspend fun loadEpisode(title: Title, episode: Episode, exclude: Set<String>): Episode =
         withContext(Dispatchers.IO) {
             val episodeUrl = episode.sourceId ?: error("Episode URL is missing")
-            val episodeDoc = document(episodeUrl)
+            // Файлы лежат по постоянной схеме, поэтому сначала пробуем её — без загрузки страниц:
+            // /videos/<slug>-episode-<n>-id-01/ → userfiles.net/files/<S>/<slug>/<slug>-<n>_1080p.mp4
+            // Если файла там нет, плеер сообщит об ошибке и мы перейдём к страницам плеера.
+            guessedVideo(episodeUrl, episode.number)?.takeIf { it !in exclude }?.let {
+                return@withContext episode.copy(video = it)
+            }
+            // Страницы эпизода и плеера не кешируем: так всегда видна актуальная ссылка.
+            val episodeDoc = document(episodeUrl, cache = false)
             val iframe = episodeDoc.selectFirst(
                 "#search_iframe, iframe[data-primary-player-url], iframe[src]",
             )
@@ -113,16 +120,21 @@ internal class WatchHentaiProvider(
 
             if (playerUrls.isEmpty()) throw NoVideoSourceException("Episode page has no player URL")
 
-            playerUrls.forEach { playerUrl ->
+            // Сначала основной плеер, потом запасные; ссылки, которые уже не запустились, пропускаем.
+            for (playerUrl in playerUrls) {
                 val resolvedPlayerUrl = resolveUrl(playerUrl, episodeUrl)
+                if (isSupportedVideo(resolvedPlayerUrl)) {
+                    if (resolvedPlayerUrl !in exclude) return@withContext episode.copy(video = resolvedPlayerUrl)
+                    continue
+                }
                 val playerDoc = runCatching {
-                    document(resolvedPlayerUrl, referer = episodeUrl)
-                }.getOrNull() ?: return@forEach
-                val videoUrl = findDirectVideo(playerDoc, resolvedPlayerUrl)
+                    document(resolvedPlayerUrl, referer = episodeUrl, cache = false)
+                }.getOrNull() ?: continue
+                val videoUrl = findDirectVideos(playerDoc, resolvedPlayerUrl).firstOrNull { it !in exclude }
                 if (videoUrl != null) return@withContext episode.copy(video = videoUrl)
             }
 
-            throw NoVideoSourceException("Players expose no direct MP4/HLS/WebM source")
+            throw NoVideoSourceException("Players expose no playable MP4/HLS/WebM source")
         }
 
     private fun parseCatalog(doc: Document): List<Title> {
@@ -172,36 +184,46 @@ internal class WatchHentaiProvider(
         }.distinctBy { it.id }
     }
 
-    private fun findDirectVideo(doc: Document, playerUrl: String): String? {
-        val elementUrl = doc.select(
+    private fun guessedVideo(episodeUrl: String, number: Int): String? {
+        val path = runCatching { URL(episodeUrl).path.trim('/') }.getOrNull() ?: return null
+        val match = EPISODE_SLUG.find(path.substringAfterLast('/')) ?: return null
+        val slug = match.groupValues[1]
+        val episodeNumber = match.groupValues[2].toIntOrNull() ?: number
+        val letter = slug.first().uppercaseChar()
+        return "https://userfiles.net/files/$letter/$slug/$slug-${episodeNumber}_1080p.mp4"
+    }
+
+    /** Все прямые ссылки на видео со страницы плеера, по порядку и без повторов. */
+    private fun findDirectVideos(doc: Document, playerUrl: String): Sequence<String> {
+        val elementUrls = doc.select(
             "video[src], video source[src], video[data-src], video source[data-src]",
-        ).firstNotNullOfOrNull { source ->
+        ).asSequence().mapNotNull { source ->
             val value = sequenceOf("src", "data-src")
                 .mapNotNull { source.attr(it).takeIf(String::isNotBlank) }
-                .firstOrNull() ?: return@firstNotNullOfOrNull null
+                .firstOrNull() ?: return@mapNotNull null
             val mime = source.attr("type").lowercase()
             resolveUrl(value, doc.location()).takeIf {
                 isSupportedVideo(it) || mime in SUPPORTED_MIME_TYPES
             }
         }
-        if (elementUrl != null) return elementUrl
 
-        // Сначала ищем в самой странице и встроенных скриптах; внешние скрипты качаем
-        // по одному и только пока ссылка не найдена.
+        // Сначала сама страница и встроенные скрипты; внешние скрипты качаются по одному,
+        // только если раньше ссылок не нашлось.
         val inlineSources = sequenceOf(doc.html()) +
             doc.select("script:not([src])").asSequence().map { it.data() + it.html() }
         val externalSources = doc.select("script[src]").asSequence().mapNotNull { script ->
             val src = resolveUrl(script.attr("src"), playerUrl)
             runCatching { readText(src, playerUrl) }.getOrNull()
         }
-
-        return (inlineSources + externalSources)
+        val textUrls = (inlineSources + externalSources)
             .map(::normalizePlayerText)
             .flatMap { text ->
                 VIDEO_URL.findAll(text).map { it.value } + USERFILES_MP4.findAll(text).map { it.value }
             }
             .map { resolveUrl(it, playerUrl) }
-            .firstOrNull { isSupportedVideo(it) }
+            .filter { isSupportedVideo(it) }
+
+        return (elementUrls + textUrls).distinct()
     }
 
     private fun normalizePlayerText(text: String): String =
@@ -226,8 +248,8 @@ internal class WatchHentaiProvider(
 
     private fun fetch(url: String, accept: String, referer: String?): String {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 15_000
+            connectTimeout = 15_000
+            readTimeout = 25_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", accept)
             setRequestProperty("User-Agent", USER_AGENT)
@@ -282,6 +304,7 @@ internal class WatchHentaiProvider(
         private val RELEASE_YEAR = Regex("\\b(?:19|20)\\d{2}\\b")
         private val RATING = Regex("\\b(\\d+(?:\\.\\d+)?)\\b")
         private val EPISODE_NUMBER = Regex("(?i)episode\\s*(\\d+)")
+        private val EPISODE_SLUG = Regex("^([a-z0-9-]+?)-episode-(\\d+)(?:-id-\\d+)?$")
         private val SUPPORTED_EXTENSIONS = listOf(".mp4", ".m3u8", ".webm")
         private val SUPPORTED_MIME_TYPES = setOf(
             "video/mp4",

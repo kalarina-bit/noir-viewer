@@ -1,44 +1,48 @@
-# Ecchi — каталог (Kotlin + Jetpack Compose)
+<p align="center">
+  <img src="assets/icon-rounded.png" width="104" alt="Ecchi icon">
+</p>
 
-## Сборка в Android Studio
-1. Откройте папку проекта через **File → Open**.
-2. Дождитесь Gradle Sync (Gradle скачается через wrapper).
-3. Запустите конфигурацию `app` на эмуляторе или устройстве (Android 8.0+, minSdk 26).
-   Для проверки плавности ставьте **release**-сборку: debug-версия Compose заметно медленнее.
+<h1 align="center">Ecchi: Hentai Client</h1>
 
-Версии: AGP 8.7.3 · Kotlin 2.1.0 · Compose BOM 2024.12.01 · compileSdk/targetSdk 35 · JDK 17.
+<p align="center">
+  <b>Browse, watch and save hentai in a fast, clean Android app</b><br>
+  <sub>An unofficial client for the watchhentai.net catalog — no account, no ads. 18+ only.</sub>
+</p>
 
-## Оформление
-- Тёмная палитра с одним розовым акцентом `#FF3D8B`, лого — бумажный силуэт в шестиугольнике.
-- Иконки интерфейса — [Remix Icon](https://remixicon.com) (Apache-2.0), векторные `res/drawable/ri_*.xml`.
-- Плавающий таб-бар-«таблетка», карусель с увеличенной центральной карточкой, полки постеров,
-  ряд «год / рейтинг / эпизоды», стеклянные круглые кнопки — по референсам.
+<p align="center">
+  <img src="assets/badges/android.svg" alt="Android 8.0+">
+  <img src="assets/badges/languages.svg" alt="7 languages">
+  <img src="assets/badges/rating.svg" alt="Adults only">
+</p>
 
-## Языки
-Английский (по умолчанию), русский, немецкий, испанский, японский, литовский, китайский.
-Язык выбирается автоматически по настройкам устройства.
+<p align="center">
+  <img src="assets/screenshots/1-browse.jpg" width="160" alt="Home screen">
+  <img src="assets/screenshots/2-details.jpg" width="160" alt="Title page">
+  <img src="assets/screenshots/3-player.jpg" width="160" alt="Player">
+  <img src="assets/screenshots/4-search.jpg" width="160" alt="Search by genre">
+</p>
 
+## Features
 
+- **Catalog** — featured carousel, new releases and shelves by genre.
+- **Title page** — synopsis, year, rating, genres and every episode.
+- **Player** — episode switcher, auto-play next, fullscreen on rotate, pause in background.
+- **Search** by title or genre, **favorites** and **playlists**.
+- **Fast** — page cache, first episode prepared ahead, playback starts after ~1 s of buffer.
+- **Seven languages** — English, Russian, German, Spanish, Japanese, Lithuanian and Chinese, picked from the device.
 
-полный экран при повороте, пауза в фоне, «Похожее»).
-Нижнее меню: Главная, Поиск, Избранное (с плейлистами).
+Ecchi hosts no videos: it shows the public catalog of watchhentai.net. Use it only where viewing such content is legal for you.
 
-## Скорость
-- Кеш HTML-страниц на 10 минут: повторное открытие тайтла и жанра без сети.
-- Ссылка на первый эпизод готовится, пока вы читаете описание тайтла.
-- Видео стартует после ~1 с буфера; плеер не перезапускается при повороте.
-- Внешние скрипты плеера качаются по одному и только пока ссылка не найдена.
-- Постеры с плавным появлением и кешем Coil; заглушка рисуется только если картинки нет.
+## Build
 
-## Структура
+JDK 17 and Android Studio (AGP 8.7, Kotlin 2.1, Jetpack Compose):
+
+```sh
+./gradlew assembleRelease
 ```
-app/src/main/java/cc/skysparkle/ecchi/
-├── MainActivity.kt, EcchiApp.kt
-├── data/        Models, WatchHentaiProvider, CatalogSource, Prefs
-└── ui/
-    ├── AppRoot.kt, AppViewModel.kt
-    ├── theme/Theme.kt
-    ├── components/Components.kt
-    └── screens/  Gate, Home, Details, Library (поиск/избранное), Player
-```
-Пакет приложения — `cc.skysparkle.ecchi`.
+
+Use a release build to judge smoothness — debug Compose builds are noticeably slower.
+
+## Credits
+
+Interface icons — [Remix Icon](https://remixicon.com) (Apache-2.0).

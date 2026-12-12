@@ -76,6 +76,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     }
 
     val nav = rememberNavController()
+    var videoFullscreen by remember { mutableStateOf(false) }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
 
@@ -195,20 +196,21 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         onOpenTitle = openTitle,
                         onPlaybackError = { failedUrl -> vm.playbackFailed(t.id, ep, failedUrl) },
                         onRetry = { vm.retryEpisode(t.id, ep) },
+                        onFullscreenChange = { videoFullscreen = it },
                         onBack = { nav.popBackStack() },
                     )
                 }
             }
         }
 
-        // Меню уезжает вниз на страницах тайтла и плеера и возвращается на вкладках.
-        val onTab = route != null && tabs.any { it.route == route }
+        // Меню видно на всех экранах; прячется только когда видео развёрнуто на весь экран.
+        // На страницах тайтла и плеера подсвечена вкладка, с которой их открыли.
         var lastTab by remember { mutableStateOf(Routes.HOME) }
         LaunchedEffect(route) {
             if (route != null && tabs.any { it.route == route }) lastTab = route
         }
         AnimatedVisibility(
-            visible = onTab,
+            visible = !videoFullscreen,
             enter = slideInVertically(tween(280)) { it } + fadeIn(tween(280)),
             exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(220)),
             modifier = Modifier
@@ -219,7 +221,13 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             PillNavBar(
                 items = tabs,
                 selected = lastTab,
-                onSelect = { nav.switchTab(it.route) },
+                onSelect = { item ->
+                    val onInnerScreen = tabs.none { it.route == route }
+                    // С тайтла или плеера нажали на подсвеченную вкладку — возвращаемся к её началу.
+                    val handled = onInnerScreen && item.route == lastTab &&
+                        nav.popBackStack(item.route, inclusive = false)
+                    if (!handled) nav.switchTab(item.route)
+                },
             )
         }
     }

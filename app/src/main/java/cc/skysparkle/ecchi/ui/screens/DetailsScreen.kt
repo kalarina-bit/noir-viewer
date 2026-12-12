@@ -50,6 +50,7 @@ import cc.skysparkle.ecchi.data.Episode
 import cc.skysparkle.ecchi.data.Title
 import cc.skysparkle.ecchi.ui.components.ChipRow
 import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.NAV_BAR_SPACE
 import cc.skysparkle.ecchi.ui.components.PillButton
 import cc.skysparkle.ecchi.ui.components.RemoteImage
 import cc.skysparkle.ecchi.ui.components.StatRow
@@ -229,7 +230,7 @@ fun DetailsScreen(
             Box(Modifier.animateItem()) { EpisodeRow(ep) { onPlay(index) } }
         }
 
-        item(key = "bottom") { Spacer(Modifier.navigationBarsPadding().height(32.dp)) }
+        item(key = "bottom") { Spacer(Modifier.navigationBarsPadding().height(NAV_BAR_SPACE)) }
     }
 }
 

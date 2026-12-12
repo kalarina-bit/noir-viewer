@@ -35,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ import cc.skysparkle.ecchi.data.Title
 import cc.skysparkle.ecchi.data.WatchHentaiProvider
 import cc.skysparkle.ecchi.ui.components.Chip
 import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.NAV_BAR_SPACE
 import cc.skysparkle.ecchi.ui.components.PillButton
 import cc.skysparkle.ecchi.ui.components.PosterShelf
 import cc.skysparkle.ecchi.ui.components.RemoteImage
@@ -95,6 +97,7 @@ fun PlayerScreen(
     onOpenTitle: (Title) -> Unit,
     onPlaybackError: (url: String) -> Unit,
     onRetry: () -> Unit,
+    onFullscreenChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -162,6 +165,9 @@ fun PlayerScreen(
             }
         }
         ImmersiveMode(enabled = fullscreen)
+        val reportFullscreen by rememberUpdatedState(onFullscreenChange)
+        LaunchedEffect(fullscreen) { reportFullscreen(fullscreen) }
+        DisposableEffect(Unit) { onDispose { reportFullscreen(false) } }
         // «Назад» в полноэкранном режиме сначала сворачивает видео.
         BackHandler(enabled = fullscreen, onBack = toggleFullscreen)
         val surface: @Composable (Modifier) -> Unit = { modifier ->
@@ -182,6 +188,7 @@ fun PlayerScreen(
                     surface(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                     EpisodeSwitcher(title, episodeIndex, onEpisode)
                     PlayerInfo(title)
+                    Spacer(Modifier.navigationBarsPadding().height(NAV_BAR_SPACE))
                 }
                 RelatedSidebar(related, onOpenTitle, Modifier.width(320.dp).fillMaxHeight())
             }
@@ -206,7 +213,7 @@ fun PlayerScreen(
                     )
                     PosterShelf(related, onOpenTitle)
                 }
-                Spacer(Modifier.navigationBarsPadding().height(24.dp))
+                Spacer(Modifier.navigationBarsPadding().height(NAV_BAR_SPACE))
             }
         }
     }
@@ -261,6 +268,9 @@ private fun VideoSurface(
     modifier: Modifier = Modifier,
 ) {
     val toggle by rememberUpdatedState(onToggleFullscreen)
+    // setFullscreenButtonState() в Media3 тоже вызывает слушатель кнопки. Без этого флага
+    // синхронизация иконки выглядела бы как второе нажатие и сразу выключала полный экран.
+    val syncing = remember { BooleanArray(1) }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         when {
             player != null -> AndroidView(
@@ -269,12 +279,14 @@ private fun VideoSurface(
                         setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                         setBackgroundColor(android.graphics.Color.BLACK)
                         keepScreenOn = true
-                        setFullscreenButtonClickListener { toggle() }
+                        setFullscreenButtonClickListener { if (!syncing[0]) toggle() }
                     }
                 },
                 update = {
                     it.player = player
+                    syncing[0] = true
                     it.setFullscreenButtonState(fullscreen)
+                    syncing[0] = false
                 },
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize(),
@@ -404,7 +416,10 @@ private fun RelatedSidebar(titles: List<Title>, onOpenTitle: (Title) -> Unit, mo
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 16.dp),
         )
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = NAV_BAR_SPACE),
+        ) {
             items(titles, key = { it.id }) { related ->
                 Row(
                     Modifier

@@ -74,6 +74,9 @@ import kotlin.random.Random
 
 fun mix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 
+/** Место под плавающее нижнее меню в конце прокручиваемых экранов. */
+val NAV_BAR_SPACE = 104.dp
+
 fun formatRating(rating: Double): String = String.format(Locale.US, "%.1f", rating)
 
 /** «12 тайтлов» с правильной формой числа для языка устройства. */

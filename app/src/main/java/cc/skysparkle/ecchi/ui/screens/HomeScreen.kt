@@ -176,7 +176,7 @@ private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit) {
                     .clip(RoundedCornerShape(28.dp))
                     .clickable { onOpen(t) }
             ) {
-                RemoteImage(t.poster, t.id, Modifier.matchParentSize())
+                RemoteImage(t.poster, t.id, Modifier.matchParentSize(), fallbackUrl = t.backdrop)
                 Box(
                     Modifier
                         .matchParentSize()

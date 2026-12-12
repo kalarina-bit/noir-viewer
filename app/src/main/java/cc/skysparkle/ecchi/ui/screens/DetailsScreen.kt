@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +109,7 @@ fun DetailsScreen(
                                 translationY = listState.firstVisibleItemScrollOffset * 0.45f
                             }
                         },
+                    fallbackUrl = title.backdrop,
                 )
                 Box(
                     Modifier
@@ -227,16 +229,16 @@ fun DetailsScreen(
             }
         }
         itemsIndexed(title.episodes, key = { _, ep -> ep.sourceId ?: ep.number }) { index, ep ->
-            Box(Modifier.animateItem()) { EpisodeRow(ep) { onPlay(index) } }
+            Box(Modifier.animateItem()) { EpisodeRow(ep, title.id) { onPlay(index) } }
         }
 
         item(key = "bottom") { Spacer(Modifier.navigationBarsPadding().height(NAV_BAR_SPACE)) }
     }
 }
 
-/** Компактная строка эпизода: подпись и кнопка запуска. */
+/** Строка эпизода: кадр, подпись и кнопка запуска. */
 @Composable
-private fun EpisodeRow(ep: Episode, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, seed: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -244,9 +246,17 @@ private fun EpisodeRow(ep: Episode, onClick: () -> Unit) {
             .clip(RoundedCornerShape(16.dp))
             .background(Ecchi.Surface)
             .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        RemoteImage(
+            ep.thumb,
+            "$seed:${ep.number}",
+            Modifier
+                .size(width = 104.dp, height = 58.dp)
+                .clip(RoundedCornerShape(10.dp)),
+        )
+        Spacer(Modifier.width(14.dp))
         Text(
             stringResource(R.string.episode_n, ep.number),
             color = Ecchi.Paper,

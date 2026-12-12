@@ -108,6 +108,10 @@ fun PlayerScreen(
     val player = remember(url) { url?.let { buildPlayer(context, it) } }
     DisposableEffect(player) { onDispose { player?.release() } }
 
+    val thumb = title.episodes.getOrNull(episodeIndex)?.thumb ?: title.backdrop
+    // Пока видео не показало первый кадр, вместо чёрного экрана виден кадр эпизода.
+    var firstFrame by remember(player) { mutableStateOf(false) }
+
     val hasNext = episodeIndex + 1 < title.episodes.size
     val playNext by rememberUpdatedState(newValue = { if (hasNext) onEpisode(episodeIndex + 1) })
     val reportError by rememberUpdatedState(onPlaybackError)
@@ -115,6 +119,10 @@ fun PlayerScreen(
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) playNext()
+            }
+
+            override fun onRenderedFirstFrame() {
+                firstFrame = true
             }
 
             // Ссылка не открылась (404, неверный формат, обрыв) — просим модель найти другую.
@@ -171,7 +179,7 @@ fun PlayerScreen(
         // «Назад» в полноэкранном режиме сначала сворачивает видео.
         BackHandler(enabled = fullscreen, onBack = toggleFullscreen)
         val surface: @Composable (Modifier) -> Unit = { modifier ->
-            VideoSurface(player, fullscreen, isLoading, error, toggleFullscreen, onRetry, modifier)
+            VideoSurface(player, thumb, !firstFrame, fullscreen, isLoading, error, toggleFullscreen, onRetry, modifier)
         }
 
         when {
@@ -260,6 +268,8 @@ private fun ImmersiveMode(enabled: Boolean) {
 @Composable
 private fun VideoSurface(
     player: ExoPlayer?,
+    thumb: String?,
+    showThumb: Boolean,
     fullscreen: Boolean,
     isLoading: Boolean,
     error: String?,
@@ -273,7 +283,8 @@ private fun VideoSurface(
     val syncing = remember { BooleanArray(1) }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         when {
-            player != null -> AndroidView(
+            player != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+              AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
@@ -290,9 +301,11 @@ private fun VideoSurface(
                 },
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize(),
-            )
+              )
+              if (showThumb) VideoPlaceholder(thumb)
+            }
 
-            isLoading -> CircularProgressIndicator(color = Ecchi.Accent, strokeWidth = 2.dp)
+            isLoading -> VideoPlaceholder(thumb)
 
             else -> Column(
                 Modifier.padding(32.dp),
@@ -313,6 +326,22 @@ private fun VideoSurface(
                 )
             }
         }
+    }
+}
+
+/** Кадр эпизода с индикатором загрузки поверх. */
+@Composable
+private fun VideoPlaceholder(thumb: String?) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (thumb != null) {
+            RemoteImage(thumb, thumb, Modifier.matchParentSize())
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+            )
+        }
+        CircularProgressIndicator(color = Ecchi.Accent, strokeWidth = 2.dp)
     }
 }
 
@@ -433,6 +462,7 @@ private fun RelatedSidebar(titles: List<Title>, onOpenTitle: (Title) -> Unit, mo
                         related.poster,
                         related.id,
                         Modifier.size(width = 64.dp, height = 88.dp).clip(RoundedCornerShape(10.dp)),
+                        fallbackUrl = related.backdrop,
                     )
                     Spacer(Modifier.width(10.dp))
                     Column {

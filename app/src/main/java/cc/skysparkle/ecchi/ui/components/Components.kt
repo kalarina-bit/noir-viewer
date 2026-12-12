@@ -96,25 +96,33 @@ fun RemoteImage(
     seed: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    fallbackUrl: String? = null,
 ) {
-    var failed by remember(url) { mutableStateOf(false) }
-    var loading by remember(url) { mutableStateOf(!url.isNullOrBlank()) }
+    // Если основная картинка не загрузилась, пробуем запасную, и только потом рисуем заглушку.
+    var current by remember(url, fallbackUrl) { mutableStateOf(url?.takeIf(String::isNotBlank) ?: fallbackUrl) }
+    var failed by remember(url, fallbackUrl) { mutableStateOf(false) }
+    var loading by remember(url, fallbackUrl) { mutableStateOf(!current.isNullOrBlank()) }
     Box(
         modifier
             .background(Ecchi.Surface)
             .then(if (loading) Modifier.shimmer() else Modifier)
     ) {
-        if (url.isNullOrBlank() || failed) {
+        val model = current
+        if (model.isNullOrBlank() || failed) {
             GenerativeArt(seed, Modifier.matchParentSize())
         } else {
             AsyncImage(
-                model = url,
+                model = model,
                 contentDescription = null,
                 contentScale = contentScale,
                 onSuccess = { loading = false },
                 onError = {
-                    failed = true
-                    loading = false
+                    if (!fallbackUrl.isNullOrBlank() && model != fallbackUrl) {
+                        current = fallbackUrl
+                    } else {
+                        failed = true
+                        loading = false
+                    }
                 },
                 modifier = Modifier.matchParentSize(),
             )
@@ -536,7 +544,7 @@ fun PosterCard(
             .clip(RoundedCornerShape(if (compact) 16.dp else 20.dp))
             .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
     ) {
-        RemoteImage(title.poster, title.id, Modifier.matchParentSize())
+        RemoteImage(title.poster, title.id, Modifier.matchParentSize(), fallbackUrl = title.backdrop)
         Box(
             Modifier
                 .matchParentSize()

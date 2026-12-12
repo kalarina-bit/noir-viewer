@@ -55,6 +55,7 @@ internal class WatchHentaiProvider(
             ?.text()?.trim()?.takeIf(String::isNotBlank) ?: title.title
         val poster = doc.selectFirst(".tv-single-hero img[itemprop=image], .tv-single-hero .poster img")
             ?.let(::imageUrl) ?: title.poster
+        val backdrop = doc.selectFirst("meta[property=og:image]")?.attr("content")?.takeIf(String::isNotBlank)
         val description = doc.selectFirst(".tv-single-synopsis__body, [itemprop=description]")
             ?.text()?.trim().orEmpty()
         val genreLinks = doc.select(".dt_mainmeta nav.genres a, .tv-single-hero .genres a")
@@ -78,12 +79,17 @@ internal class WatchHentaiProvider(
                 .orEmpty()
             val number = EPISODE_NUMBER.find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
                 ?: index + 1
-            Episode(number = number, sourceId = episodeUrl)
-        }.distinctBy { it.sourceId }.sortedBy { it.number }
+            Episode(number = number, sourceId = episodeUrl, thumb = link.selectFirst("img")?.let(::imageUrl))
+        }
+            // Кнопка «Watch Now» ведёт на тот же эпизод, что и его карточка; карточка с кадром важнее.
+            .groupBy { it.sourceId }.values
+            .map { same -> same.firstOrNull { it.thumb != null } ?: same.first() }
+            .sortedBy { it.number }
 
         title.copy(
             title = name,
             poster = poster,
+            backdrop = backdrop ?: title.backdrop,
             description = description,
             tags = tags.ifEmpty { title.tags },
             genreUrls = title.genreUrls + genreUrls,
@@ -164,6 +170,9 @@ internal class WatchHentaiProvider(
             val tags = card.select(".hero-tv-genres, .buttoncensured")
                 .map { it.text().trim() }
                 .filter(String::isNotBlank)
+            val cardImage = posterAndBackdrop(
+                card.selectFirst(".hero-tv-backdrop img, .poster img, .image img")?.let(::imageUrl),
+            )
             val genreUrls = card.select("a[href*='/genre/']")
                 .mapNotNull { tagLink ->
                     val genre = tagLink.text().trim()
@@ -176,13 +185,39 @@ internal class WatchHentaiProvider(
                 title = name,
                 year = year,
                 rating = rating,
-                poster = card.selectFirst(".hero-tv-backdrop img, .poster img, .image img")?.let(::imageUrl),
+                poster = cardImage.first,
+                backdrop = cardImage.second,
                 tags = tags,
                 genreUrls = genreUrls,
                 sourceId = url,
             )
-        }.distinctBy { it.id }
+        }.groupBy { it.id }.values.map { same -> same.reduce(::mergeCards) }
     }
+
+    /**
+     * В карусели главной сайт даёт не постер, а уменьшенный широкий кадр
+     * (/uploads/<год>/<название>/backdrop1_thumb.jpg). Постер лежит рядом: …/poster.jpg.
+     * Возвращает (постер, запасной широкий кадр в полном размере).
+     */
+    private fun posterAndBackdrop(image: String?): Pair<String?, String?> {
+        if (image == null) return null to null
+        val file = image.substringBefore('?').substringAfterLast('/')
+        if (!BACKDROP_FILE.matches(file)) return image to null
+        var folder = image.substringBefore('?').substringBeforeLast('/')
+        // Иногда кадр лежит в папке эпизода (…/<название>/1/backdrop1_thumb.jpg).
+        if (folder.substringAfterLast('/').all(Char::isDigit)) folder = folder.substringBeforeLast('/')
+        return "$folder/poster.jpg" to image.replace("_thumb.", ".")
+    }
+
+    /** Один тайтл встретился на странице дважды: берём настоящий постер и всё, что известно. */
+    private fun mergeCards(a: Title, b: Title): Title = a.copy(
+        poster = if (a.backdrop != null && b.backdrop == null) b.poster ?: a.poster else a.poster ?: b.poster,
+        backdrop = a.backdrop ?: b.backdrop,
+        year = a.year.takeIf { it > 0 } ?: b.year,
+        rating = a.rating.takeIf { it > 0 } ?: b.rating,
+        tags = (a.tags + b.tags).distinct(),
+        genreUrls = b.genreUrls + a.genreUrls,
+    )
 
     private fun guessedVideo(episodeUrl: String, number: Int): String? {
         val path = runCatching { URL(episodeUrl).path.trim('/') }.getOrNull() ?: return null
@@ -304,6 +339,7 @@ internal class WatchHentaiProvider(
         private val RELEASE_YEAR = Regex("\\b(?:19|20)\\d{2}\\b")
         private val RATING = Regex("\\b(\\d+(?:\\.\\d+)?)\\b")
         private val EPISODE_NUMBER = Regex("(?i)episode\\s*(\\d+)")
+        private val BACKDROP_FILE = Regex("(?i)backdrop\\d*(?:_thumb)?\\.(?:jpe?g|png|webp)")
         private val EPISODE_SLUG = Regex("^([a-z0-9-]+?)-episode-(\\d+)(?:-id-\\d+)?$")
         private val SUPPORTED_EXTENSIONS = listOf(".mp4", ".m3u8", ".webm")
         private val SUPPORTED_MIME_TYPES = setOf(

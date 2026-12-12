@@ -153,7 +153,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val title = (_state.value.titles + _state.value.searchResults)
             .firstOrNull { it.id == titleId } ?: return
         val episode = title.episodes.getOrNull(episodeIndex) ?: return
-        if (!episode.video.isNullOrBlank() || !episode.webUrl.isNullOrBlank()) return
+        if (!episode.video.isNullOrBlank()) return
         val key = "$titleId:$episodeIndex"
         if (!loadingEpisodeKeys.add(key)) return
         _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }

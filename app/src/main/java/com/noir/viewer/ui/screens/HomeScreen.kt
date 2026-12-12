@@ -29,10 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noir.viewer.data.Title
 import com.noir.viewer.ui.UiState
-import com.noir.viewer.ui.components.ChipRow
 import com.noir.viewer.ui.components.Dots
 import com.noir.viewer.ui.components.GlassIconButton
 import com.noir.viewer.ui.components.MonoImage
@@ -57,8 +53,6 @@ import com.noir.viewer.ui.components.mix
 import com.noir.viewer.ui.theme.Noir
 import kotlin.math.absoluteValue
 
-private const val ALL = "Все"
-
 @Composable
 fun HomeScreen(
     state: UiState,
@@ -66,15 +60,8 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    var category by rememberSaveable { mutableStateOf(ALL) }
-    val categories = remember(state.titles) {
-        listOf(ALL) + state.titles.map { it.category }.filter { it.isNotBlank() }.distinct()
-    }
-    val filtered = remember(state.titles, category) {
-        if (category == ALL) state.titles else state.titles.filter { it.category == category }
-    }
-    val featured = remember(filtered) { filtered.sortedByDescending { it.rating }.take(6) }
-    val fresh = remember(filtered) { filtered.sortedByDescending { it.year } }
+    val titles = state.titles
+    val featured = remember(titles) { titles.take(6) }
 
     LazyColumn(
         Modifier
@@ -90,24 +77,27 @@ fun HomeScreen(
                     .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "NOIR",
-                    color = Noir.Paper,
-                    fontFamily = Noir.Condensed,
-                    fontSize = 30.sp,
-                    letterSpacing = 2.sp,
-                )
+                Column {
+                    Text(
+                        "NOIR",
+                        color = Noir.Paper,
+                        fontFamily = Noir.Condensed,
+                        fontSize = 30.sp,
+                        letterSpacing = 2.sp,
+                    )
+                    Text(
+                        "HENTAI MAMA",
+                        color = Noir.Dim,
+                        fontSize = 9.sp,
+                        letterSpacing = 1.5.sp,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 GlassIconButton(Icons.Filled.Refresh, "Обновить", onRetry)
                 Spacer(Modifier.width(8.dp))
                 GlassIconButton(Icons.Filled.Search, "Поиск", onSearch)
             }
         }
-        item {
-            ChipRow(categories, category, { category = it })
-            Spacer(Modifier.height(20.dp))
-        }
-
         if (state.error != null) {
             item { ErrorBlock(state.error, onRetry, compact = state.titles.isNotEmpty()) }
         }
@@ -122,7 +112,7 @@ fun HomeScreen(
                 ) { CircularProgressIndicator(color = Noir.Paper, strokeWidth = 2.dp) }
             }
 
-            filtered.isEmpty() && state.error == null -> item {
+            titles.isEmpty() && state.error == null -> item {
                 Text(
                     "Каталог временно пуст. Попробуйте обновить позже.",
                     color = Noir.Muted,
@@ -133,41 +123,23 @@ fun HomeScreen(
                 )
             }
 
-            filtered.isNotEmpty() -> {
+            titles.isNotEmpty() -> {
                 item {
-                    key(category) { FeaturedCarousel(featured, onOpen) }
+                    key(titles) { FeaturedCarousel(featured, onOpen) }
                     Spacer(Modifier.height(32.dp))
                 }
                 item {
-                    SectionHeader("Для вас", action = "Все", onAction = onSearch)
+                    SectionHeader("Каталог серий", action = "Поиск", onAction = onSearch)
                     Spacer(Modifier.height(12.dp))
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(filtered, key = { it.id }) { t ->
+                        items(titles, key = { it.id }) { t ->
                             PosterCard(
                                 t,
                                 onClick = { onOpen(t) },
                                 modifier = Modifier.size(width = 150.dp, height = 214.dp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(32.dp))
-                }
-                item {
-                    SectionHeader("Новое")
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(fresh, key = { it.id }) { t ->
-                            PosterCard(
-                                t,
-                                onClick = { onOpen(t) },
-                                modifier = Modifier.size(width = 264.dp, height = 150.dp),
-                                wide = true,
                             )
                         }
                     }

@@ -11,47 +11,54 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Монохромная палитра: #111111 / #F6F6F6 и серые между ними. */
-object Noir {
-    val Ink = Color(0xFF111111)
-    val Paper = Color(0xFFF6F6F6)
-    val Surface = Color(0xFF1A1A1A)
-    val SurfaceHigh = Color(0xFF242424)
-    val Line = Color(0xFF2E2E2E)
-    val Muted = Color(0xFF8C8C8C)
-    val Dim = Color(0xFF5C5C5C)
-    val Glass = Color(0x33F6F6F6)
+/** Палитра Ecchi: почти чёрный фон, светлый текст и один яркий розовый акцент. */
+object Ecchi {
+    val Ink = Color(0xFF0D0C10)
+    val Paper = Color(0xFFF6F4F8)
+    val Surface = Color(0xFF17151C)
+    val SurfaceHigh = Color(0xFF221F29)
+    val Line = Color(0xFF2E2A36)
+    val Muted = Color(0xFF9A95A3)
+    val Dim = Color(0xFF625D6B)
+    val Accent = Color(0xFFFF3D8B)
+    val AccentDeep = Color(0xFF8E1450)
     val Scrim = Color(0x8C000000)
 
-    /** Узкий жирный шрифт для крупных постерных заголовков. */
+    /** Узкий жирный шрифт для крупных заголовков. */
     val Condensed: FontFamily = FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD))
 }
 
 private val scheme = darkColorScheme(
-    primary = Noir.Paper,
-    onPrimary = Noir.Ink,
-    secondary = Noir.Muted,
-    onSecondary = Noir.Ink,
-    background = Noir.Ink,
-    onBackground = Noir.Paper,
-    surface = Noir.Surface,
-    onSurface = Noir.Paper,
-    surfaceVariant = Noir.SurfaceHigh,
-    onSurfaceVariant = Noir.Muted,
-    outline = Noir.Line,
-    error = Noir.Paper,
-    onError = Noir.Ink,
+    primary = Ecchi.Accent,
+    onPrimary = Color.White,
+    secondary = Ecchi.Muted,
+    onSecondary = Ecchi.Ink,
+    background = Ecchi.Ink,
+    onBackground = Ecchi.Paper,
+    surface = Ecchi.Surface,
+    onSurface = Ecchi.Paper,
+    surfaceVariant = Ecchi.SurfaceHigh,
+    onSurfaceVariant = Ecchi.Muted,
+    surfaceContainerHigh = Ecchi.SurfaceHigh,
+    outline = Ecchi.Line,
+    error = Ecchi.Accent,
+    onError = Color.White,
 )
 
 private val typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = Noir.Condensed,
+        fontFamily = Ecchi.Condensed,
         fontWeight = FontWeight.Bold,
-        fontSize = 56.sp,
-        lineHeight = 52.sp,
-        letterSpacing = (-1).sp,
+        fontSize = 44.sp,
+        lineHeight = 42.sp,
+        letterSpacing = (-0.5).sp,
     ),
-    headlineMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 28.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(
+        fontFamily = Ecchi.Condensed,
+        fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
+        letterSpacing = 0.5.sp,
+    ),
     titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
@@ -59,6 +66,6 @@ private val typography = Typography(
 )
 
 @Composable
-fun NoirTheme(content: @Composable () -> Unit) {
+fun EcchiTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme, typography = typography, content = content)
 }

@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Noir"
+rootProject.name = "Ecchi"
 include(":app")

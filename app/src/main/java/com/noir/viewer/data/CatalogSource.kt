@@ -29,7 +29,7 @@ class CatalogSource {
     } catch (error: Exception) {
         CatalogResult(
             titles = emptyList(),
-            errors = listOf("$label: ${error.message ?: "ошибка загрузки"}"),
+            errors = listOf("$label: ${error.message ?: error.javaClass.simpleName}"),
         )
     }
 }

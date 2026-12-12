@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Pradžia</string>
+    <string name="nav_search">Paieška</string>
+    <string name="nav_favorites">Mėgstami</string>
+    <string name="action_all">Visi</string>
+    <string name="action_back">Atgal</string>
+    <string name="action_cancel">Atšaukti</string>
+    <string name="action_clear">Išvalyti</string>
+    <string name="action_create">Sukurti</string>
+    <string name="action_refresh">Atnaujinti</string>
+    <string name="action_retry">Bandyti dar kartą</string>
+    <string name="action_save">Išsaugoti</string>
+    <string name="action_watch">Žiūrėti</string>
+    <string name="catalog_empty">Katalogas kol kas tuščias. Pabandykite atnaujinti vėliau.</string>
+    <string name="episode_n">%1$d serija</string>
+    <string name="episode_n_of">%1$d serija iš %2$d</string>
+    <string name="error_catalog">Nepavyko įkelti katalogo. Patikrinkite ryšį.</string>
+    <string name="error_episode">Nepavyko įkelti serijos.</string>
+    <string name="error_genre">Nepavyko įkelti žanro.</string>
+    <string name="error_no_video">Ši serija neturi paleidžiamo vaizdo šaltinio.</string>
+    <string name="error_search">Paieška nepavyko. Bandykite dar kartą.</string>
+    <string name="error_title">Nepavyko įkelti kūrinio.</string>
+    <string name="favorite_add">Į mėgstamus</string>
+    <string name="favorite_remove">Pašalinti iš mėgstamų</string>
+    <string name="favorites_empty">Kūrinio puslapyje bakstelėkite ♡ ir jis atsiras čia.</string>
+    <string name="filter_all">Visi</string>
+    <string name="gate_confirm">Man 18+</string>
+    <string name="gate_exit">Išeiti</string>
+    <string name="gate_text">Šioje programėlėje yra turinio suaugusiesiems. Patvirtinkite, kad jums yra bent 18 metų ir kad tokio turinio žiūrėjimas jūsų vietovėje yra teisėtas.</string>
+    <string name="gate_title">TIK\nSUAUGUSIESIEMS</string>
+    <string name="loading">Įkeliama…</string>
+    <string name="loading_episodes">Įkeliamos serijos…</string>
+    <string name="loading_genre">Įkeliamas žanras…</string>
+    <string name="no_episodes">Serijų dar nėra</string>
+    <string name="nothing_found">Nieko nerasta</string>
+    <string name="playlist_delete">Ištrinti grojaraštį</string>
+    <string name="playlist_edit">Redaguoti grojaraštį</string>
+    <string name="playlist_empty">Grojaraštis tuščias. Bakstelėkite pieštuką ir pridėkite kūrinių.</string>
+    <string name="playlist_name">Pavadinimas</string>
+    <string name="playlist_need_favorites">Pirmiausia pridėkite kūrinių į mėgstamus.</string>
+    <string name="playlist_new">Naujas grojaraštis</string>
+    <string name="search_hint">Pavadinimas arba žanras</string>
+    <string name="searching">Ieškoma…</string>
+    <string name="section_episodes">Serijos</string>
+    <string name="section_new">Nauja</string>
+    <string name="section_related">Jums gali patikti</string>
+    <string name="stat_episodes">serijos</string>
+    <string name="stat_rating">įvertinimas</string>
+    <string name="stat_year">metai</string>
+    <string name="title_not_found">Kūrinys nerastas</string>
+
+    <plurals name="titles_count">
+        <item quantity="one">%d kūrinys</item>
+        <item quantity="few">%d kūriniai</item>
+        <item quantity="many">%d kūrinio</item>
+        <item quantity="other">%d kūrinių</item>
+    </plurals>
+</resources>

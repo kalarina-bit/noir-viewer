@@ -10,15 +10,24 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.Normalizer
 
+/** Эпизод есть, но ни один плеер не отдаёт прямую ссылку на видео. */
+class NoVideoSourceException(message: String) : Exception(message)
+
 internal class WatchHentaiProvider(
     private val baseUrl: String = BASE_URL,
 ) : CatalogProvider {
     override val id = "watchhentai"
     override val label = "Watch Hentai"
 
+    /** Короткий кеш HTML-страниц: повторное открытие тайтла или жанра не ходит в сеть. */
+    private val pageCache = object : LinkedHashMap<String, Pair<Long, String>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, String>>) =
+            size > PAGE_CACHE_SIZE
+    }
+
     override suspend fun load(): List<Title> = withContext(Dispatchers.IO) {
-        parseCatalog(document("$baseUrl/")).also { titles ->
-            if (titles.isEmpty()) error("$label: на главной странице не найдены карточки серий")
+        parseCatalog(document("$baseUrl/", cache = false)).also { titles ->
+            if (titles.isEmpty()) error("$label: no series cards on the home page")
         }
     }
 
@@ -34,13 +43,13 @@ internal class WatchHentaiProvider(
             .replace(Regex("[^a-z0-9]+"), "-")
             .trim('-')
         val targetUrl = verifiedUrl ?: if (slug.isNotBlank()) "$baseUrl/genre/$slug/" else {
-            error("Не удалось определить адрес жанра")
+            error("Cannot resolve genre URL")
         }
         parseCatalog(document(targetUrl))
     }
 
     override suspend fun loadTitle(title: Title): Title = withContext(Dispatchers.IO) {
-        val url = title.sourceId ?: error("Не найден адрес серии")
+        val url = title.sourceId ?: error("Series URL is missing")
         val doc = document(url)
         val name = doc.selectFirst("#single .tv-single-hero h1, #single h1")
             ?.text()?.trim()?.takeIf(String::isNotBlank) ?: title.title
@@ -54,22 +63,13 @@ internal class WatchHentaiProvider(
             .filter(String::isNotBlank)
             .distinct()
         val genreUrls = genreLinks.mapNotNull { link ->
-            val name = link.text().trim()
-            val url = link.absUrl("href")
-            if (name.isNotBlank() && url.isNotBlank()) name to url else null
+            val genre = link.text().trim()
+            val genreUrl = link.absUrl("href")
+            if (genre.isNotBlank() && genreUrl.isNotBlank()) genre to genreUrl else null
         }.toMap()
-        val episodeLinks = buildList {
-            addAll(doc.select("#single .tv-single-hero__watch[href*='/videos/']"))
-            addAll(
-                doc.select(
-                    "#single .episodios a[href*='/videos/'], " +
-                        "#single .episodes a[href*='/videos/'], " +
-                        "#single #episodes a[href*='/videos/'], " +
-                        "#single .tv-single-episodes a[href*='/videos/'], " +
-                        "#single a[href*='/videos/']",
-                )
-            )
-        }.distinctBy { it.absUrl("href") }
+        val episodeLinks = doc.select(
+            "#single .tv-single-hero__watch[href*='/videos/'], #single a[href*='/videos/']",
+        ).distinctBy { it.absUrl("href") }
         val episodes = episodeLinks.mapIndexedNotNull { index, link ->
             val episodeUrl = link.absUrl("href").takeIf(String::isNotBlank)
                 ?: return@mapIndexedNotNull null
@@ -78,23 +78,15 @@ internal class WatchHentaiProvider(
                 .orEmpty()
             val number = EPISODE_NUMBER.find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
                 ?: index + 1
-            Episode(
-                number = number,
-                title = label.takeIf { EPISODE_NUMBER.containsMatchIn(it) } ?: "Episode $number",
-                thumb = doc.selectFirst("meta[property=og:image]")?.attr("content")
-                    ?.takeIf(String::isNotBlank) ?: poster,
-                sourceId = episodeUrl,
-            )
+            Episode(number = number, sourceId = episodeUrl)
         }.distinctBy { it.sourceId }.sortedBy { it.number }
 
         title.copy(
             title = name,
             poster = poster,
-            backdrop = poster,
             description = description,
-            genre = tags.joinToString(", "),
-            tags = tags,
-            genreUrls = genreUrls,
+            tags = tags.ifEmpty { title.tags },
+            genreUrls = title.genreUrls + genreUrls,
             year = RELEASE_YEAR.find(doc.selectFirst(".tv-single-hero")?.text().orEmpty())
                 ?.value?.toIntOrNull() ?: title.year,
             episodes = episodes,
@@ -103,7 +95,7 @@ internal class WatchHentaiProvider(
 
     override suspend fun loadEpisode(title: Title, episode: Episode): Episode =
         withContext(Dispatchers.IO) {
-            val episodeUrl = episode.sourceId ?: error("Не найден адрес эпизода")
+            val episodeUrl = episode.sourceId ?: error("Episode URL is missing")
             val episodeDoc = document(episodeUrl)
             val iframe = episodeDoc.selectFirst(
                 "#search_iframe, iframe[data-primary-player-url], iframe[src]",
@@ -114,15 +106,12 @@ internal class WatchHentaiProvider(
                     add(it.attr("data-alternate-player-url"))
                     add(it.attr("src"))
                 }
-                addAll(
-                    episodeDoc.select("meta[itemprop=contentUrl]")
-                        .map { it.attr("content") },
-                )
+                addAll(episodeDoc.select("meta[itemprop=contentUrl]").map { it.attr("content") })
             }.map { it.trim() }
                 .filter(String::isNotBlank)
                 .distinct()
 
-            if (playerUrls.isEmpty()) error("Страница эпизода не содержит адрес плеера")
+            if (playerUrls.isEmpty()) throw NoVideoSourceException("Episode page has no player URL")
 
             playerUrls.forEach { playerUrl ->
                 val resolvedPlayerUrl = resolveUrl(playerUrl, episodeUrl)
@@ -133,7 +122,7 @@ internal class WatchHentaiProvider(
                 if (videoUrl != null) return@withContext episode.copy(video = videoUrl)
             }
 
-            error("Плееры эпизода не публикуют прямой MP4/HLS/WebM-источник")
+            throw NoVideoSourceException("Players expose no direct MP4/HLS/WebM source")
         }
 
     private fun parseCatalog(doc: Document): List<Title> {
@@ -151,8 +140,6 @@ internal class WatchHentaiProvider(
             ) ?: return@mapNotNull null
             val url = link.absUrl("href").takeIf(String::isNotBlank)
                 ?: return@mapNotNull null
-            val image = card.selectFirst(".hero-tv-backdrop img, .poster img, .image img")
-                ?.let(::imageUrl)
             val name = sequenceOf(
                 link.attr("title"),
                 card.selectFirst(".hero-tv-title, .data h3")?.text().orEmpty(),
@@ -167,25 +154,19 @@ internal class WatchHentaiProvider(
                 .filter(String::isNotBlank)
             val genreUrls = card.select("a[href*='/genre/']")
                 .mapNotNull { tagLink ->
-                    val name = tagLink.text().trim()
+                    val genre = tagLink.text().trim()
                     val genreUrl = tagLink.absUrl("href")
-                    if (name.isNotBlank() && genreUrl.isNotBlank()) name to genreUrl else null
+                    if (genre.isNotBlank() && genreUrl.isNotBlank()) genre to genreUrl else null
                 }.toMap()
 
             Title(
                 id = "$id:${slug(url)}",
                 title = name,
-                genre = tags.joinToString(", "),
-                category = label,
                 year = year,
                 rating = rating,
-                duration = "",
-                description = "",
-                poster = image,
-                backdrop = image,
+                poster = card.selectFirst(".hero-tv-backdrop img, .poster img, .image img")?.let(::imageUrl),
                 tags = tags,
                 genreUrls = genreUrls,
-                providerId = id,
                 sourceId = url,
             )
         }.distinctBy { it.id }
@@ -194,35 +175,30 @@ internal class WatchHentaiProvider(
     private fun findDirectVideo(doc: Document, playerUrl: String): String? {
         val elementUrl = doc.select(
             "video[src], video source[src], video[data-src], video source[data-src]",
-        )
-            .firstNotNullOfOrNull { source ->
-                val value = sequenceOf("src", "data-src")
-                    .mapNotNull { source.attr(it).takeIf(String::isNotBlank) }
-                    .firstOrNull() ?: return@firstNotNullOfOrNull null
-                val mime = source.attr("type").lowercase()
-                val url = resolveUrl(value, doc.location())
-                url.takeIf {
-                    isSupportedVideo(it) || mime in SUPPORTED_MIME_TYPES
-                }
+        ).firstNotNullOfOrNull { source ->
+            val value = sequenceOf("src", "data-src")
+                .mapNotNull { source.attr(it).takeIf(String::isNotBlank) }
+                .firstOrNull() ?: return@firstNotNullOfOrNull null
+            val mime = source.attr("type").lowercase()
+            resolveUrl(value, doc.location()).takeIf {
+                isSupportedVideo(it) || mime in SUPPORTED_MIME_TYPES
             }
+        }
         if (elementUrl != null) return elementUrl
 
-        val inlineSources = buildList {
-            add(doc.html())
-            addAll(doc.select("script:not([src])").map { it.data() + it.html() })
-            addAll(
-                doc.select("script[src]").mapNotNull { script ->
-                    val src = resolveUrl(script.attr("src"), playerUrl)
-                    runCatching { readText(src, playerUrl) }.getOrNull()
-                },
-            )
+        // Сначала ищем в самой странице и встроенных скриптах; внешние скрипты качаем
+        // по одному и только пока ссылка не найдена.
+        val inlineSources = sequenceOf(doc.html()) +
+            doc.select("script:not([src])").asSequence().map { it.data() + it.html() }
+        val externalSources = doc.select("script[src]").asSequence().mapNotNull { script ->
+            val src = resolveUrl(script.attr("src"), playerUrl)
+            runCatching { readText(src, playerUrl) }.getOrNull()
         }
 
-        return inlineSources.asSequence()
+        return (inlineSources + externalSources)
             .map(::normalizePlayerText)
             .flatMap { text ->
-                VIDEO_URL.findAll(text).map { it.value }
-                    .plus(USERFILES_MP4.findAll(text).map { it.value })
+                VIDEO_URL.findAll(text).map { it.value } + USERFILES_MP4.findAll(text).map { it.value }
             }
             .map { resolveUrl(it, playerUrl) }
             .firstOrNull { isSupportedVideo(it) }
@@ -235,38 +211,32 @@ internal class WatchHentaiProvider(
             .replace("\\u0026", "&")
             .replace("&amp;", "&")
 
-    private fun readText(url: String, referer: String): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12_000
-            readTimeout = 18_000
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "*/*")
-            setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Referer", referer)
-        }
-        try {
-            val status = connection.responseCode
-            if (status !in 200..299) error("HTTP $status")
-            return connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
+    private fun readText(url: String, referer: String): String =
+        fetch(url, accept = "*/*", referer = referer)
+
+    private fun document(url: String, referer: String? = null, cache: Boolean = true): Document {
+        val now = System.currentTimeMillis()
+        val cached = if (cache) synchronized(pageCache) { pageCache[url] } else null
+        val html = cached?.takeIf { now - it.first < PAGE_CACHE_TTL_MS }?.second
+            ?: fetch(url, accept = "text/html,application/xhtml+xml", referer = referer).also { fresh ->
+                synchronized(pageCache) { pageCache[url] = now to fresh }
+            }
+        return Jsoup.parse(html, url)
     }
 
-    private fun document(url: String, referer: String? = null): Document {
+    private fun fetch(url: String, accept: String, referer: String?): String {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12_000
-            readTimeout = 18_000
+            connectTimeout = 10_000
+            readTimeout = 15_000
             instanceFollowRedirects = true
-            setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            setRequestProperty("Accept", accept)
             setRequestProperty("User-Agent", USER_AGENT)
             if (referer != null) setRequestProperty("Referer", referer)
         }
         try {
             val status = connection.responseCode
-            if (status !in 200..299) error("$label ответил HTTP $status")
-            val html = connection.inputStream.bufferedReader().use { it.readText() }
-            return Jsoup.parse(html, url)
+            if (status !in 200..299) error("$label: HTTP $status")
+            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
@@ -297,13 +267,6 @@ internal class WatchHentaiProvider(
         return SUPPORTED_EXTENSIONS.any(url.path.lowercase()::endsWith)
     }
 
-    private fun isUserFilesVideo(value: String): Boolean {
-        val url = runCatching { URL(value) }.getOrNull() ?: return false
-        return url.protocol == "https" &&
-            url.host.equals(USERFILES_HOST, ignoreCase = true) &&
-            url.path.lowercase().endsWith(".mp4")
-    }
-
     private fun slug(url: String): String =
         runCatching { URL(url).path.trimEnd('/').substringAfterLast('/') }
             .getOrDefault(url)
@@ -311,8 +274,11 @@ internal class WatchHentaiProvider(
 
     companion object {
         private const val BASE_URL = "https://watchhentai.net"
-        private const val USER_AGENT =
+        const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+        const val REFERER = "$BASE_URL/"
+        private const val PAGE_CACHE_SIZE = 48
+        private const val PAGE_CACHE_TTL_MS = 10 * 60 * 1000L
         private val RELEASE_YEAR = Regex("\\b(?:19|20)\\d{2}\\b")
         private val RATING = Regex("\\b(\\d+(?:\\.\\d+)?)\\b")
         private val EPISODE_NUMBER = Regex("(?i)episode\\s*(\\d+)")
@@ -323,7 +289,6 @@ internal class WatchHentaiProvider(
             "application/x-mpegurl",
             "video/webm",
         )
-        private const val USERFILES_HOST = "userfiles.net"
         private val USERFILES_MP4 = Regex(
             """https://userfiles\.net/files/[A-Za-z0-9._~%/-]+?\.mp4(?:\?[^"'<>\\\s]*)?""",
             RegexOption.IGNORE_CASE,

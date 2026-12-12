@@ -1,8 +1,7 @@
 <resources>
-    <color name="ink">#111111</color>
-    <color name="paper">#F6F6F6</color>
+    <color name="ink">#0D0C10</color>
 
-    <style name="Theme.Noir" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Ecchi" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

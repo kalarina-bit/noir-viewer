@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Start</string>
+    <string name="nav_search">Suche</string>
+    <string name="nav_favorites">Favoriten</string>
+    <string name="action_all">Alle</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_clear">Leeren</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_watch">Ansehen</string>
+    <string name="catalog_empty">Der Katalog ist gerade leer. Versuche es später noch einmal.</string>
+    <string name="episode_n">Folge %1$d</string>
+    <string name="episode_n_of">Folge %1$d von %2$d</string>
+    <string name="error_catalog">Katalog konnte nicht geladen werden. Prüfe deine Verbindung.</string>
+    <string name="error_episode">Folge konnte nicht geladen werden.</string>
+    <string name="error_genre">Genre konnte nicht geladen werden.</string>
+    <string name="error_no_video">Für diese Folge gibt es keine abspielbare Videoquelle.</string>
+    <string name="error_search">Suche fehlgeschlagen. Versuche es noch einmal.</string>
+    <string name="error_title">Titel konnte nicht geladen werden.</string>
+    <string name="favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="favorite_remove">Aus Favoriten entfernen</string>
+    <string name="favorites_empty">Tippe auf einer Titelseite auf ♡, um ihn hier hinzuzufügen.</string>
+    <string name="filter_all">Alle</string>
+    <string name="gate_confirm">Ich bin 18+</string>
+    <string name="gate_exit">Beenden</string>
+    <string name="gate_text">Diese App enthält Inhalte für Erwachsene. Bestätige, dass du mindestens 18 Jahre alt bist und solche Inhalte dort, wo du dich befindest, legal ansehen darfst.</string>
+    <string name="gate_title">NUR FÜR\nERWACHSENE</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="loading_episodes">Folgen werden geladen…</string>
+    <string name="loading_genre">Genre wird geladen…</string>
+    <string name="no_episodes">Noch keine Folgen</string>
+    <string name="nothing_found">Nichts gefunden</string>
+    <string name="playlist_delete">Playlist löschen</string>
+    <string name="playlist_edit">Playlist bearbeiten</string>
+    <string name="playlist_empty">Diese Playlist ist leer. Tippe auf den Stift, um Titel hinzuzufügen.</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_need_favorites">Füge zuerst Titel zu den Favoriten hinzu.</string>
+    <string name="playlist_new">Neue Playlist</string>
+    <string name="search_hint">Titel oder Genre</string>
+    <string name="searching">Suche läuft…</string>
+    <string name="section_episodes">Folgen</string>
+    <string name="section_new">Neu</string>
+    <string name="section_related">Das könnte dir gefallen</string>
+    <string name="stat_episodes">Folgen</string>
+    <string name="stat_rating">Bewertung</string>
+    <string name="stat_year">Jahr</string>
+    <string name="title_not_found">Titel nicht gefunden</string>
+
+    <plurals name="titles_count">
+        <item quantity="one">%d Titel</item>
+        <item quantity="other">%d Titel</item>
+    </plurals>
+</resources>

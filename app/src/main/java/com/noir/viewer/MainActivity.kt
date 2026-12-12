@@ -6,7 +6,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.noir.viewer.ui.AppRoot
-import com.noir.viewer.ui.theme.NoirTheme
+import com.noir.viewer.ui.theme.EcchiTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            NoirTheme {
+            EcchiTheme {
                 AppRoot()
             }
         }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="action_all">Ver todo</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_clear">Borrar</string>
+    <string name="action_create">Crear</string>
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_watch">Ver</string>
+    <string name="catalog_empty">El catálogo está vacío por ahora. Intenta actualizar más tarde.</string>
+    <string name="episode_n">Episodio %1$d</string>
+    <string name="episode_n_of">Episodio %1$d de %2$d</string>
+    <string name="error_catalog">No se pudo cargar el catálogo. Revisa tu conexión.</string>
+    <string name="error_episode">No se pudo cargar el episodio.</string>
+    <string name="error_genre">No se pudo cargar el género.</string>
+    <string name="error_no_video">Este episodio no tiene una fuente de vídeo reproducible.</string>
+    <string name="error_search">La búsqueda falló. Inténtalo de nuevo.</string>
+    <string name="error_title">No se pudo cargar el título.</string>
+    <string name="favorite_add">Añadir a favoritos</string>
+    <string name="favorite_remove">Quitar de favoritos</string>
+    <string name="favorites_empty">Toca ♡ en la página de un título para añadirlo aquí.</string>
+    <string name="filter_all">Todo</string>
+    <string name="gate_confirm">Tengo 18+</string>
+    <string name="gate_exit">Salir</string>
+    <string name="gate_text">Esta aplicación contiene contenido para adultos. Confirma que tienes al menos 18 años y que ver este contenido es legal donde te encuentras.</string>
+    <string name="gate_title">SOLO PARA\nADULTOS</string>
+    <string name="loading">Cargando…</string>
+    <string name="loading_episodes">Cargando episodios…</string>
+    <string name="loading_genre">Cargando género…</string>
+    <string name="no_episodes">Aún no hay episodios</string>
+    <string name="nothing_found">No se encontró nada</string>
+    <string name="playlist_delete">Eliminar lista</string>
+    <string name="playlist_edit">Editar lista</string>
+    <string name="playlist_empty">Esta lista está vacía. Toca el lápiz para añadir títulos.</string>
+    <string name="playlist_name">Nombre</string>
+    <string name="playlist_need_favorites">Primero añade títulos a favoritos.</string>
+    <string name="playlist_new">Nueva lista</string>
+    <string name="search_hint">Título o género</string>
+    <string name="searching">Buscando…</string>
+    <string name="section_episodes">Episodios</string>
+    <string name="section_new">Novedades</string>
+    <string name="section_related">También te puede gustar</string>
+    <string name="stat_episodes">episodios</string>
+    <string name="stat_rating">valoración</string>
+    <string name="stat_year">año</string>
+    <string name="title_not_found">Título no encontrado</string>
+
+    <plurals name="titles_count">
+        <item quantity="one">%d título</item>
+        <item quantity="many">%d títulos</item>
+        <item quantity="other">%d títulos</item>
+    </plurals>
+</resources>

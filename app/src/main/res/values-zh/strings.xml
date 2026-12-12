@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">首页</string>
+    <string name="nav_search">搜索</string>
+    <string name="nav_favorites">收藏</string>
+    <string name="action_all">查看全部</string>
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_clear">清除</string>
+    <string name="action_create">创建</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_retry">重试</string>
+    <string name="action_save">保存</string>
+    <string name="action_watch">观看</string>
+    <string name="catalog_empty">目录暂时为空，请稍后刷新。</string>
+    <string name="episode_n">第%1$d集</string>
+    <string name="episode_n_of">第%1$d集（共%2$d集）</string>
+    <string name="error_catalog">无法加载目录，请检查网络连接。</string>
+    <string name="error_episode">无法加载这一集。</string>
+    <string name="error_genre">无法加载该类型。</string>
+    <string name="error_no_video">这一集没有可播放的视频源。</string>
+    <string name="error_search">搜索失败，请重试。</string>
+    <string name="error_title">无法加载该作品。</string>
+    <string name="favorite_add">加入收藏</string>
+    <string name="favorite_remove">取消收藏</string>
+    <string name="favorites_empty">在作品页面点击♡即可添加到这里。</string>
+    <string name="filter_all">全部</string>
+    <string name="gate_confirm">我已满18岁</string>
+    <string name="gate_exit">退出</string>
+    <string name="gate_text">本应用包含成人内容。请确认你已年满18岁，并且在你所在的地区观看此类内容是合法的。</string>
+    <string name="gate_title">仅限\n成人观看</string>
+    <string name="loading">加载中…</string>
+    <string name="loading_episodes">正在加载剧集…</string>
+    <string name="loading_genre">正在加载类型…</string>
+    <string name="no_episodes">暂无剧集</string>
+    <string name="nothing_found">未找到结果</string>
+    <string name="playlist_delete">删除播放列表</string>
+    <string name="playlist_edit">编辑播放列表</string>
+    <string name="playlist_empty">该播放列表为空。点击铅笔图标添加作品。</string>
+    <string name="playlist_name">名称</string>
+    <string name="playlist_need_favorites">请先将作品加入收藏。</string>
+    <string name="playlist_new">新建播放列表</string>
+    <string name="search_hint">标题或类型</string>
+    <string name="searching">正在搜索…</string>
+    <string name="section_episodes">剧集</string>
+    <string name="section_new">最新</string>
+    <string name="section_related">猜你喜欢</string>
+    <string name="stat_episodes">集数</string>
+    <string name="stat_rating">评分</string>
+    <string name="stat_year">年份</string>
+    <string name="title_not_found">未找到作品</string>
+
+    <plurals name="titles_count">
+        <item quantity="other">%d部作品</item>
+    </plurals>
+</resources>

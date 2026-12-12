@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">ホーム</string>
+    <string name="nav_search">検索</string>
+    <string name="nav_favorites">お気に入り</string>
+    <string name="action_all">すべて見る</string>
+    <string name="action_back">戻る</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_clear">クリア</string>
+    <string name="action_create">作成</string>
+    <string name="action_refresh">更新</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_save">保存</string>
+    <string name="action_watch">再生</string>
+    <string name="catalog_empty">カタログは現在空です。しばらくしてから更新してください。</string>
+    <string name="episode_n">第%1$d話</string>
+    <string name="episode_n_of">第%1$d話（全%2$d話）</string>
+    <string name="error_catalog">カタログを読み込めませんでした。接続を確認してください。</string>
+    <string name="error_episode">エピソードを読み込めませんでした。</string>
+    <string name="error_genre">ジャンルを読み込めませんでした。</string>
+    <string name="error_no_video">このエピソードには再生できる動画ソースがありません。</string>
+    <string name="error_search">検索に失敗しました。もう一度お試しください。</string>
+    <string name="error_title">作品を読み込めませんでした。</string>
+    <string name="favorite_add">お気に入りに追加</string>
+    <string name="favorite_remove">お気に入りから削除</string>
+    <string name="favorites_empty">作品ページの♡をタップするとここに追加されます。</string>
+    <string name="filter_all">すべて</string>
+    <string name="gate_confirm">18歳以上です</string>
+    <string name="gate_exit">終了</string>
+    <string name="gate_text">このアプリには成人向けコンテンツが含まれています。18歳以上であること、そしてお住まいの地域でこのコンテンツの閲覧が合法であることを確認してください。</string>
+    <string name="gate_title">18歳未満\n閲覧禁止</string>
+    <string name="loading">読み込み中…</string>
+    <string name="loading_episodes">エピソードを読み込み中…</string>
+    <string name="loading_genre">ジャンルを読み込み中…</string>
+    <string name="no_episodes">エピソードはまだありません</string>
+    <string name="nothing_found">見つかりませんでした</string>
+    <string name="playlist_delete">プレイリストを削除</string>
+    <string name="playlist_edit">プレイリストを編集</string>
+    <string name="playlist_empty">このプレイリストは空です。鉛筆アイコンをタップして作品を追加してください。</string>
+    <string name="playlist_name">名前</string>
+    <string name="playlist_need_favorites">先に作品をお気に入りに追加してください。</string>
+    <string name="playlist_new">新しいプレイリスト</string>
+    <string name="search_hint">タイトルまたはジャンル</string>
+    <string name="searching">検索中…</string>
+    <string name="section_episodes">エピソード</string>
+    <string name="section_new">新着</string>
+    <string name="section_related">おすすめ</string>
+    <string name="stat_episodes">エピソード</string>
+    <string name="stat_rating">評価</string>
+    <string name="stat_year">年</string>
+    <string name="title_not_found">作品が見つかりません</string>
+
+    <plurals name="titles_count">
+        <item quantity="other">%d作品</item>
+    </plurals>
+</resources>

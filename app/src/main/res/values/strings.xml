@@ -1,3 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NOIR</string>
+    <string name="app_name" translatable="false">Ecchi</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="action_all">See all</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_create">Create</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_save">Save</string>
+    <string name="action_watch">Watch</string>
+    <string name="catalog_empty">The catalog is empty right now. Try refreshing later.</string>
+    <string name="episode_n">Episode %1$d</string>
+    <string name="episode_n_of">Episode %1$d of %2$d</string>
+    <string name="error_catalog">Couldn\'t load the catalog. Check your connection.</string>
+    <string name="error_episode">Couldn\'t load this episode.</string>
+    <string name="error_genre">Couldn\'t load this genre.</string>
+    <string name="error_no_video">This episode has no playable video source.</string>
+    <string name="error_search">Search failed. Try again.</string>
+    <string name="error_title">Couldn\'t load this title.</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="favorites_empty">Tap ♡ on a title page to add it here.</string>
+    <string name="filter_all">All</string>
+    <string name="gate_confirm">I\'m 18+</string>
+    <string name="gate_exit">Exit</string>
+    <string name="gate_text">This app contains adult content. Confirm that you are at least 18 and that viewing such content is legal where you are.</string>
+    <string name="gate_title">ADULTS\nONLY</string>
+    <string name="loading">Loading…</string>
+    <string name="loading_episodes">Loading episodes…</string>
+    <string name="loading_genre">Loading genre…</string>
+    <string name="no_episodes">No episodes yet</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_edit">Edit playlist</string>
+    <string name="playlist_empty">This playlist is empty. Tap the pencil to add titles.</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_need_favorites">Add titles to favorites first.</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="search_hint">Title or genre</string>
+    <string name="searching">Searching…</string>
+    <string name="section_episodes">Episodes</string>
+    <string name="section_new">New</string>
+    <string name="section_related">You may also like</string>
+    <string name="stat_episodes">episodes</string>
+    <string name="stat_rating">rating</string>
+    <string name="stat_year">year</string>
+    <string name="title_not_found">Title not found</string>
+
+    <plurals name="titles_count">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
 </resources>

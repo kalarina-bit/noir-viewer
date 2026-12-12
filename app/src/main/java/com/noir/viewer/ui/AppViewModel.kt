@@ -1,12 +1,18 @@
 package com.noir.viewer.ui
 
 import android.app.Application
+import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.noir.viewer.R
+import com.noir.viewer.data.CatalogResult
 import com.noir.viewer.data.CatalogSource
-import com.noir.viewer.data.Prefs
+import com.noir.viewer.data.NoVideoSourceException
 import com.noir.viewer.data.Playlist
+import com.noir.viewer.data.Prefs
 import com.noir.viewer.data.Title
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +41,12 @@ data class UiState(
     val genreResultsFor: String? = null,
     val genreLoading: Boolean = false,
     val genreError: String? = null,
-)
+) {
+    /** Все известные тайтлы по id; каталог в приоритете — там догруженные эпизоды и ссылки на видео. */
+    val byId: Map<String, Title> by lazy {
+        (genreResults + searchResults + titles).associateBy { it.id }
+    }
+}
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -59,6 +70,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         reload()
     }
 
+    private fun text(@StringRes id: Int): String = getApplication<Application>().getString(id)
+
+    /** Ошибки источника пишем в лог, а пользователю показываем короткий текст на его языке. */
+    private fun failure(@StringRes id: Int, error: Throwable?): String {
+        if (error != null) Log.w(TAG, error.message ?: error.javaClass.simpleName, error)
+        return text(id)
+    }
+
+    private fun CatalogResult.failure(@StringRes id: Int): String? =
+        errors.takeIf { it.isNotEmpty() }?.let { messages ->
+            Log.w(TAG, messages.joinToString("; "))
+            text(id)
+        }
+
     fun reload() {
         loadingEpisodeKeys.clear()
         _state.update {
@@ -77,19 +102,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            runCatching { source.load() }
-                .onSuccess { result ->
-                    _state.update {
-                        it.copy(
-                            loading = false,
-                            titles = result.titles,
-                            error = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
-                        )
-                    }
-                }
-                .onFailure { e ->
-                    _state.update { it.copy(loading = false, error = e.message ?: "Ошибка загрузки") }
-                }
+            val result = source.load()
+            _state.update {
+                it.copy(
+                    loading = false,
+                    titles = if (result.titles.isEmpty()) it.titles else result.titles,
+                    error = result.failure(R.string.error_catalog),
+                )
+            }
         }
     }
 
@@ -100,30 +120,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _state.update {
                 it.copy(searchQuery = "", searchResults = emptyList(), searchLoading = false, searchError = null)
             }
-
             return
         }
         _state.update { it.copy(searchQuery = clean, searchLoading = true, searchError = null) }
         searchJob = viewModelScope.launch {
-            runCatching { source.search(clean) }
-                .onSuccess { result ->
-                    _state.update {
-                        if (it.searchQuery == clean) {
-                            it.copy(
-                                searchResults = result.titles,
-                                searchLoading = false,
-                                searchError = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
-                            )
-                        } else it
-                    }
-                }
-                .onFailure { error ->
-                    _state.update {
-                        if (it.searchQuery == clean) {
-                            it.copy(searchResults = emptyList(), searchLoading = false, searchError = error.message)
-                        } else it
-                    }
-                }
+            val result = source.search(clean)
+            _state.update {
+                if (it.searchQuery != clean) it
+                else it.copy(
+                    searchResults = result.titles,
+                    searchLoading = false,
+                    searchError = result.failure(R.string.error_search),
+                )
+            }
         }
     }
 
@@ -146,36 +155,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (clean == null) return
 
         genreJob = viewModelScope.launch {
-            runCatching { source.browseGenre(clean, genreUrl) }
-                .onSuccess { result ->
-                    _state.update { current ->
-                        if (current.genreFilter == clean) {
-                            current.copy(
-                                genreResults = result.titles,
-                                genreResultsFor = clean,
-                                genreLoading = false,
-                                genreError = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
-                                titles = (current.titles + result.titles).distinctBy { it.id },
-                            )
-                        } else current
-                    }
-                }
-                .onFailure { error ->
-                    _state.update { current ->
-                        if (current.genreFilter == clean) {
-                            current.copy(
-                                genreLoading = false,
-                                genreError = error.message ?: "Не удалось загрузить жанр",
-                            )
-                        } else current
-                    }
-                }
+            val result = source.browseGenre(clean, genreUrl)
+            _state.update { current ->
+                if (current.genreFilter != clean) current
+                else current.copy(
+                    genreResults = result.titles,
+                    genreResultsFor = clean,
+                    genreLoading = false,
+                    genreError = result.failure(R.string.error_genre),
+                )
+            }
         }
     }
 
     fun loadTitle(id: String) {
-        val title = (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
-            .firstOrNull { it.id == id } ?: return
+        val title = _state.value.byId[id] ?: return
         if (title.episodes.isNotEmpty()) {
             _state.update { current ->
                 if (current.titles.any { it.id == id }) current
@@ -185,65 +179,71 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(detailsLoadingId = id, detailsError = null) }
         viewModelScope.launch {
-            runCatching { source.loadTitle(title) }
-                .onSuccess { loaded ->
-                    _state.update { current ->
-                        val existing = current.titles.any { it.id == id }
-                        current.copy(
-                            titles = if (existing) {
-                                current.titles.map { if (it.id == id) loaded else it }
-                            } else {
-                                current.titles + loaded
-                            },
-                            detailsLoadingId = null,
-                        )
-                    }
+            try {
+                val loaded = source.loadTitle(title)
+                _state.update { current ->
+                    val existing = current.titles.any { it.id == id }
+                    current.copy(
+                        titles = if (existing) current.titles.map { if (it.id == id) loaded else it }
+                        else current.titles + loaded,
+                        detailsLoadingId = null,
+                    )
                 }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(detailsLoadingId = null, detailsError = error.message ?: "Не удалось загрузить тайтл")
-                    }
+                // Готовим ссылку на первый эпизод заранее — кнопка «Смотреть» стартует без ожидания.
+                if (loaded.episodes.isNotEmpty()) loadEpisode(id, 0, silent = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(detailsLoadingId = null, detailsError = failure(R.string.error_title, error))
                 }
+            }
         }
     }
 
-    fun loadEpisode(titleId: String, episodeIndex: Int) {
-        val title = (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
-            .firstOrNull { it.id == titleId } ?: return
+    fun loadEpisode(titleId: String, episodeIndex: Int, silent: Boolean = false) {
+        val title = _state.value.byId[titleId] ?: return
         val episode = title.episodes.getOrNull(episodeIndex) ?: return
         if (!episode.video.isNullOrBlank()) return
         val key = "$titleId:$episodeIndex"
-        if (!loadingEpisodeKeys.add(key)) return
-        _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }
+        if (!loadingEpisodeKeys.add(key)) {
+            // Ссылка уже грузится в фоне — просто показываем загрузку в плеере.
+            if (!silent) _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }
+            return
+        }
+        if (!silent) _state.update { it.copy(episodeLoadingKey = key, episodeError = null) }
         viewModelScope.launch {
-            runCatching { source.loadEpisode(title, episode) }
-                .onSuccess { loaded ->
-                    _state.update { current ->
-                        current.copy(
-                            titles = current.titles.map { currentTitle ->
-                                if (currentTitle.id != titleId) currentTitle
-                                else currentTitle.copy(
-                                    episodes = currentTitle.episodes.mapIndexed { index, item ->
-                                        if (index == episodeIndex) item.copy(video = loaded.video) else item
-                                    }
-                                )
-                            },
-                            episodeLoadingKey = null,
-                        )
-                    }
+            try {
+                val loaded = source.loadEpisode(title, episode)
+                _state.update { current ->
+                    current.copy(
+                        titles = current.titles.map { item ->
+                            if (item.id != titleId) item
+                            else item.copy(
+                                episodes = item.episodes.mapIndexed { index, ep ->
+                                    if (index == episodeIndex) ep.copy(video = loaded.video) else ep
+                                }
+                            )
+                        },
+                        episodeLoadingKey = current.episodeLoadingKey.takeUnless { it == key },
+                    )
                 }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(episodeLoadingKey = null, episodeError = error.message ?: "Не удалось загрузить эпизод")
-                    }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = failure(
+                    if (error is NoVideoSourceException) R.string.error_no_video else R.string.error_episode,
+                    error,
+                )
+                _state.update {
+                    if (it.episodeLoadingKey == key) it.copy(episodeLoadingKey = null, episodeError = message)
+                    else it.copy(episodeError = message)
                 }
-            loadingEpisodeKeys.remove(key)
+            } finally {
+                loadingEpisodeKeys.remove(key)
+            }
         }
     }
-
-    fun title(id: String?): Title? =
-        (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
-            .firstOrNull { it.id == id }
 
     fun toggleFavorite(id: String) {
         val next = _state.value.favorites.let { if (id in it) it - id else it + id }
@@ -251,21 +251,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(favorites = next) }
     }
 
-    fun clearFavorites() {
-        prefs.favorites = emptySet()
-        _state.update { it.copy(favorites = emptySet()) }
-    }
-
-    fun createPlaylist(name: String, titleIds: Set<String> = emptySet()) {
+    fun createPlaylist(name: String) {
         val clean = name.trim()
         if (clean.isBlank()) return
-        val playlists = _state.value.playlists
-        val playlist = Playlist(
-            id = UUID.randomUUID().toString(),
-            name = clean,
-            titleIds = titleIds,
-        )
-        val next = playlists + playlist
+        val next = _state.value.playlists + Playlist(id = UUID.randomUUID().toString(), name = clean)
         prefs.playlists = next
         _state.update { it.copy(playlists = next) }
     }
@@ -289,9 +278,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(adultConfirmed = true) }
     }
 
-    fun resetAdultGate() {
-        prefs.adultConfirmed = false
-        _state.update { it.copy(adultConfirmed = false) }
+    private companion object {
+        const val TAG = "Ecchi"
     }
-
 }

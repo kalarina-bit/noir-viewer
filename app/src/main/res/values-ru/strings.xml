@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Главная</string>
+    <string name="nav_search">Поиск</string>
+    <string name="nav_favorites">Избранное</string>
+    <string name="action_all">Все</string>
+    <string name="action_back">Назад</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_create">Создать</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_watch">Смотреть</string>
+    <string name="catalog_empty">Каталог пока пуст. Попробуйте обновить позже.</string>
+    <string name="episode_n">Эпизод %1$d</string>
+    <string name="episode_n_of">Эпизод %1$d из %2$d</string>
+    <string name="error_catalog">Не удалось загрузить каталог. Проверьте подключение.</string>
+    <string name="error_episode">Не удалось загрузить эпизод.</string>
+    <string name="error_genre">Не удалось загрузить жанр.</string>
+    <string name="error_no_video">У этого эпизода нет доступного видеоисточника.</string>
+    <string name="error_search">Поиск не удался. Попробуйте ещё раз.</string>
+    <string name="error_title">Не удалось загрузить тайтл.</string>
+    <string name="favorite_add">В избранное</string>
+    <string name="favorite_remove">Убрать из избранного</string>
+    <string name="favorites_empty">Нажмите ♡ на странице тайтла, чтобы добавить его сюда.</string>
+    <string name="filter_all">Все</string>
+    <string name="gate_confirm">Мне есть 18</string>
+    <string name="gate_exit">Выйти</string>
+    <string name="gate_text">Приложение содержит материалы 18+. Подтвердите, что вам исполнилось 18 лет и просмотр такого контента законен там, где вы находитесь.</string>
+    <string name="gate_title">ТОЛЬКО\nДЛЯ ВЗРОСЛЫХ</string>
+    <string name="loading">Загрузка…</string>
+    <string name="loading_episodes">Загружаем эпизоды…</string>
+    <string name="loading_genre">Загружаем жанр…</string>
+    <string name="no_episodes">Эпизодов пока нет</string>
+    <string name="nothing_found">Ничего не найдено</string>
+    <string name="playlist_delete">Удалить плейлист</string>
+    <string name="playlist_edit">Изменить плейлист</string>
+    <string name="playlist_empty">Плейлист пуст. Нажмите на карандаш, чтобы добавить тайтлы.</string>
+    <string name="playlist_name">Название</string>
+    <string name="playlist_need_favorites">Сначала добавьте тайтлы в избранное.</string>
+    <string name="playlist_new">Новый плейлист</string>
+    <string name="search_hint">Название или жанр</string>
+    <string name="searching">Поиск…</string>
+    <string name="section_episodes">Эпизоды</string>
+    <string name="section_new">Новое</string>
+    <string name="section_related">Похожее</string>
+    <string name="stat_episodes">эпизоды</string>
+    <string name="stat_rating">рейтинг</string>
+    <string name="stat_year">год</string>
+    <string name="title_not_found">Тайтл не найден</string>
+
+    <plurals name="titles_count">
+        <item quantity="one">%d тайтл</item>
+        <item quantity="few">%d тайтла</item>
+        <item quantity="many">%d тайтлов</item>
+        <item quantity="other">%d тайтла</item>
+    </plurals>
+</resources>

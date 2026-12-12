@@ -21,8 +21,15 @@ data class Title(
     val poster: String? = null,
     val backdrop: String? = null,
     val tags: List<String> = emptyList(),
+    val genreUrls: Map<String, String> = emptyMap(),
     val episodes: List<Episode> = emptyList(),
     val gallery: List<String> = emptyList(),
     val providerId: String = "watchhentai",
     val sourceId: String? = null,
+)
+
+data class Playlist(
+    val id: String,
+    val name: String,
+    val titleIds: Set<String> = emptySet(),
 )

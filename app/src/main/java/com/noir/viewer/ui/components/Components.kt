@@ -314,16 +314,16 @@ fun SectionHeader(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 16.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = Noir.Paper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, color = Noir.Paper, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
         if (action != null) {
             Text(
                 action,
                 color = Noir.Muted,
-                fontSize = 13.sp,
+                fontSize = 11.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onAction)
@@ -370,6 +370,7 @@ fun PosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    compact: Boolean = false,
 ) {
     Box(
         modifier
@@ -395,24 +396,24 @@ fun PosterCard(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(if (compact) 8.dp else 12.dp)
         ) {
             Text(
                 title.title,
                 color = Noir.Paper,
-                fontSize = 15.sp,
+                fontSize = if (compact) 13.sp else 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(if (compact) 2.dp else 3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     listOf(title.year.takeIf { it > 0 }?.toString(), title.duration.ifBlank { null })
                         .filterNotNull()
                         .joinToString(" · "),
                     color = Noir.Muted,
-                    fontSize = 11.sp,
+                    fontSize = if (compact) 10.sp else 11.sp,
                     maxLines = 1,
                 )
                 Spacer(Modifier.weight(1f))

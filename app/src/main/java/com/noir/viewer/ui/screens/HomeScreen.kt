@@ -58,10 +58,30 @@ fun HomeScreen(
     state: UiState,
     onOpen: (Title) -> Unit,
     onSearch: () -> Unit,
+    onGenre: (String, String?) -> Unit,
     onRetry: () -> Unit,
 ) {
     val titles = state.titles
     val featured = remember(titles) { titles.take(6) }
+    val genreSections = remember(titles) {
+        val counts = mutableMapOf<String, Int>()
+        titles.forEach { title ->
+            val genres = (title.tags + title.genre)
+                .flatMap { it.split(",").map(String::trim) }
+                .filter(String::isNotBlank)
+                .distinct()
+            genres.forEach { genre -> counts[genre] = (counts[genre] ?: 0) + 1 }
+        }
+        counts.entries
+            .sortedByDescending { it.value }
+            .take(6)
+            .map { (genre, _) ->
+                genre to titles.filter { title ->
+                    title.genre.contains(genre, ignoreCase = true) ||
+                        title.tags.any { it.contains(genre, ignoreCase = true) }
+                }.take(12)
+            }.filter { it.second.isNotEmpty() }
+    }
 
     LazyColumn(
         Modifier
@@ -126,21 +146,49 @@ fun HomeScreen(
             titles.isNotEmpty() -> {
                 item {
                     key(titles) { FeaturedCarousel(featured, onOpen) }
-                    Spacer(Modifier.height(32.dp))
+                    Spacer(Modifier.height(20.dp))
                 }
                 item {
-                    SectionHeader("Каталог серий", action = "Поиск", onAction = onSearch)
-                    Spacer(Modifier.height(12.dp))
+                    SectionHeader("Каталог", action = "Поиск", onAction = onSearch)
+                    Spacer(Modifier.height(8.dp))
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(titles, key = { it.id }) { t ->
                             PosterCard(
                                 t,
                                 onClick = { onOpen(t) },
-                                modifier = Modifier.size(width = 150.dp, height = 214.dp),
+                                modifier = Modifier.size(width = 124.dp, height = 176.dp),
+                                compact = true,
                             )
+                        }
+                    }
+                }
+                genreSections.forEach { (genre, genreTitles) ->
+                    item {
+                        Spacer(Modifier.height(16.dp))
+                        SectionHeader(
+                            genre,
+                            action = "Все ${genreTitles.size}",
+                            onAction = {
+                                val genreUrl = genreTitles.firstNotNullOfOrNull { it.genreUrls[genre] }
+                                onGenre(genre, genreUrl)
+                            },
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(genreTitles, key = { it.id }) { title ->
+                                PosterCard(
+                                    title,
+                                    onClick = { onOpen(title) },
+                                    modifier = Modifier.size(width = 124.dp, height = 176.dp),
+                                    compact = true,
+                                )
+                            }
                         }
                     }
                 }
@@ -161,7 +209,7 @@ private fun FeaturedCarousel(items: List<Title>, onOpen: (Title) -> Unit) {
             pageSpacing = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(380.dp),
+                .height(320.dp),
         ) { page ->
             val t = items[page]
             Box(

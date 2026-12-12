@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noir.viewer.data.CatalogSource
 import com.noir.viewer.data.Prefs
+import com.noir.viewer.data.Playlist
 import com.noir.viewer.data.Title
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class UiState(
     val loading: Boolean = true,
@@ -27,6 +29,12 @@ data class UiState(
     val detailsError: String? = null,
     val episodeLoadingKey: String? = null,
     val episodeError: String? = null,
+    val playlists: List<Playlist> = emptyList(),
+    val genreFilter: String? = null,
+    val genreResults: List<Title> = emptyList(),
+    val genreResultsFor: String? = null,
+    val genreLoading: Boolean = false,
+    val genreError: String? = null,
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -34,12 +42,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private var loadJob: Job? = null
     private var searchJob: Job? = null
+    private var genreJob: Job? = null
     private val source = CatalogSource()
     private val loadingEpisodeKeys = mutableSetOf<String>()
 
     private val _state = MutableStateFlow(
         UiState(
             favorites = prefs.favorites,
+            playlists = prefs.playlists,
             adultConfirmed = prefs.adultConfirmed,
         )
     )
@@ -90,6 +100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _state.update {
                 it.copy(searchQuery = "", searchResults = emptyList(), searchLoading = false, searchError = null)
             }
+
             return
         }
         _state.update { it.copy(searchQuery = clean, searchLoading = true, searchError = null) }
@@ -116,8 +127,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setGenreFilter(genre: String?, genreUrl: String? = null) {
+        val clean = genre?.trim()?.takeIf(String::isNotBlank)
+        genreJob?.cancel()
+        _state.update {
+            it.copy(
+                genreFilter = clean,
+                genreResults = emptyList(),
+                genreResultsFor = null,
+                genreLoading = clean != null,
+                genreError = null,
+                searchQuery = null,
+                searchResults = emptyList(),
+                searchLoading = false,
+                searchError = null,
+            )
+        }
+        if (clean == null) return
+
+        genreJob = viewModelScope.launch {
+            runCatching { source.browseGenre(clean, genreUrl) }
+                .onSuccess { result ->
+                    _state.update { current ->
+                        if (current.genreFilter == clean) {
+                            current.copy(
+                                genreResults = result.titles,
+                                genreResultsFor = clean,
+                                genreLoading = false,
+                                genreError = result.errors.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+                                titles = (current.titles + result.titles).distinctBy { it.id },
+                            )
+                        } else current
+                    }
+                }
+                .onFailure { error ->
+                    _state.update { current ->
+                        if (current.genreFilter == clean) {
+                            current.copy(
+                                genreLoading = false,
+                                genreError = error.message ?: "Не удалось загрузить жанр",
+                            )
+                        } else current
+                    }
+                }
+        }
+    }
+
     fun loadTitle(id: String) {
-        val title = (_state.value.titles + _state.value.searchResults).firstOrNull { it.id == id } ?: return
+        val title = (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
+            .firstOrNull { it.id == id } ?: return
         if (title.episodes.isNotEmpty()) {
             _state.update { current ->
                 if (current.titles.any { it.id == id }) current
@@ -150,7 +208,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadEpisode(titleId: String, episodeIndex: Int) {
-        val title = (_state.value.titles + _state.value.searchResults)
+        val title = (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
             .firstOrNull { it.id == titleId } ?: return
         val episode = title.episodes.getOrNull(episodeIndex) ?: return
         if (!episode.video.isNullOrBlank()) return
@@ -183,7 +241,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun title(id: String?): Title? = _state.value.titles.firstOrNull { it.id == id }
+    fun title(id: String?): Title? =
+        (_state.value.titles + _state.value.searchResults + _state.value.genreResults)
+            .firstOrNull { it.id == id }
 
     fun toggleFavorite(id: String) {
         val next = _state.value.favorites.let { if (id in it) it - id else it + id }
@@ -194,6 +254,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun clearFavorites() {
         prefs.favorites = emptySet()
         _state.update { it.copy(favorites = emptySet()) }
+    }
+
+    fun createPlaylist(name: String, titleIds: Set<String> = emptySet()) {
+        val clean = name.trim()
+        if (clean.isBlank()) return
+        val playlists = _state.value.playlists
+        val playlist = Playlist(
+            id = UUID.randomUUID().toString(),
+            name = clean,
+            titleIds = titleIds,
+        )
+        val next = playlists + playlist
+        prefs.playlists = next
+        _state.update { it.copy(playlists = next) }
+    }
+
+    fun updatePlaylist(playlistId: String, titleIds: Set<String>) {
+        val next = _state.value.playlists.map {
+            if (it.id == playlistId) it.copy(titleIds = titleIds) else it
+        }
+        prefs.playlists = next
+        _state.update { it.copy(playlists = next) }
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        val next = _state.value.playlists.filterNot { it.id == playlistId }
+        prefs.playlists = next
+        _state.update { it.copy(playlists = next) }
     }
 
     fun confirmAdult() {

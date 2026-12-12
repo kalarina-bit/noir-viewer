@@ -10,6 +10,9 @@ class CatalogSource {
     suspend fun search(query: String): CatalogResult =
         request(provider.label) { provider.search(query) }
 
+    suspend fun browseGenre(genre: String, genreUrl: String? = null): CatalogResult =
+        request(provider.label) { provider.browseGenre(genre, genreUrl) }
+
     suspend fun loadTitle(title: Title): Title =
         provider.loadTitle(title)
 

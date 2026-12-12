@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +61,7 @@ fun DetailsScreen(
     loadError: String?,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onGenre: (String, String?) -> Unit,
     onPlay: (episodeIndex: Int) -> Unit,
     onOpenGallery: (imageIndex: Int) -> Unit,
 ) {
@@ -189,14 +192,28 @@ fun DetailsScreen(
                         .clickable { expanded = !expanded },
                 )
             }
-            if (title.tags.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    title.tags.joinToString("   ") { "#$it" },
-                    color = Noir.Dim,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
+            val tags = (title.tags + title.genre)
+                .flatMap { it.split(",").map(String::trim) }
+                .filter(String::isNotBlank)
+                .distinct()
+            if (tags.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(tags) { tag ->
+                        Row(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Noir.Surface)
+                                .clickable { onGenre(tag, title.genreUrls[tag]) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text("#$tag", color = Noir.Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(28.dp))
             CountTabs(

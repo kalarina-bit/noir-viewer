@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,6 @@ import com.noir.viewer.ui.screens.GalleryScreen
 import com.noir.viewer.ui.screens.GateScreen
 import com.noir.viewer.ui.screens.HomeScreen
 import com.noir.viewer.ui.screens.PlayerScreen
-import com.noir.viewer.ui.screens.ProfileScreen
 import com.noir.viewer.ui.screens.SearchScreen
 import com.noir.viewer.ui.theme.Noir
 
@@ -47,7 +45,6 @@ private object Routes {
     const val HOME = "home"
     const val SEARCH = "search"
     const val FAVORITES = "favorites"
-    const val PROFILE = "profile"
     const val TITLE = "title/{id}"
     const val PLAY = "play/{id}/{ep}"
     const val GALLERY = "gallery/{id}/{index}"
@@ -61,7 +58,6 @@ private val tabs = listOf(
     NavItem(Routes.HOME, Icons.Filled.Home, "Главная"),
     NavItem(Routes.SEARCH, Icons.Filled.Search, "Поиск"),
     NavItem(Routes.FAVORITES, Icons.Filled.Favorite, "Избранное"),
-    NavItem(Routes.PROFILE, Icons.Filled.Person, "Профиль"),
 )
 
 @Composable
@@ -92,30 +88,38 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         nav.navigate(Routes.title(it.id))
                     },
                     onSearch = { nav.switchTab(Routes.SEARCH) },
+                    onGenre = { genre, url ->
+                        vm.setGenreFilter(genre, url)
+                        nav.switchTab(Routes.SEARCH)
+                    },
                     onRetry = vm::reload,
                 )
             }
             composable(Routes.SEARCH) {
-                SearchScreen(state, vm::search) {
-                    vm.loadTitle(it.id)
-                    nav.navigate(Routes.title(it.id))
-                }
+                SearchScreen(
+                    state = state,
+                    onSearch = vm::search,
+                    onGenreSelected = { genre, url -> vm.setGenreFilter(genre, url) },
+                    onOpen = {
+                        vm.loadTitle(it.id)
+                        nav.navigate(Routes.title(it.id))
+                    },
+                )
             }
             composable(Routes.FAVORITES) {
-                FavoritesScreen(state) {
-                    vm.loadTitle(it.id)
-                    nav.navigate(Routes.title(it.id))
-                }
-            }
-            composable(Routes.PROFILE) {
-                ProfileScreen(
+                FavoritesScreen(
                     state = state,
-                    onClearFavorites = vm::clearFavorites,
-                    onResetGate = vm::resetAdultGate,
+                    onOpen = {
+                        vm.loadTitle(it.id)
+                        nav.navigate(Routes.title(it.id))
+                    },
+                    onCreatePlaylist = vm::createPlaylist,
+                    onUpdatePlaylist = vm::updatePlaylist,
+                    onDeletePlaylist = vm::deletePlaylist,
                 )
             }
             composable(Routes.TITLE) { entry ->
-                val t = (state.titles + state.searchResults)
+                val t = (state.titles + state.searchResults + state.genreResults)
                     .firstOrNull { it.id == entry.arguments?.getString("id") }
                 if (t == null) {
                     if (state.detailsLoadingId == entry.arguments?.getString("id")) {
@@ -131,6 +135,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         loadError = state.detailsError,
                         onBack = { nav.popBackStack() },
                         onToggleFavorite = { vm.toggleFavorite(t.id) },
+                        onGenre = { genre, url ->
+                            vm.setGenreFilter(genre, url)
+                            nav.switchTab(Routes.SEARCH)
+                        },
                         onPlay = { ep ->
                             vm.loadEpisode(t.id, ep)
                             nav.navigate(Routes.play(t.id, ep))
@@ -143,7 +151,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 Routes.PLAY,
                 arguments = listOf(navArgument("ep") { type = NavType.IntType }),
             ) { entry ->
-                val t = (state.titles + state.searchResults)
+                val t = (state.titles + state.searchResults + state.genreResults)
                     .firstOrNull { it.id == entry.arguments?.getString("id") }
                 val ep = entry.arguments?.getInt("ep") ?: 0
                 if (t == null) NotFound()
@@ -158,7 +166,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 Routes.GALLERY,
                 arguments = listOf(navArgument("index") { type = NavType.IntType }),
             ) { entry ->
-                val t = (state.titles + state.searchResults)
+                val t = (state.titles + state.searchResults + state.genreResults)
                     .firstOrNull { it.id == entry.arguments?.getString("id") }
                 val index = entry.arguments?.getInt("index") ?: 0
                 if (t == null) NotFound()

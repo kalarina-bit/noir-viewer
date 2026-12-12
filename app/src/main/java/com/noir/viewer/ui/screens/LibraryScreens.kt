@@ -23,12 +23,20 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,8 +58,17 @@ import com.noir.viewer.ui.theme.Noir
 import kotlinx.coroutines.delay
 
 @Composable
-fun SearchScreen(state: UiState, onSearch: (String) -> Unit, onOpen: (Title) -> Unit) {
+fun SearchScreen(
+    state: UiState,
+    onSearch: (String) -> Unit,
+    onGenreSelected: (String?, String?) -> Unit,
+    onOpen: (Title) -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
+    val selectedGenre = state.genreFilter.orEmpty()
+    LaunchedEffect(selectedGenre) {
+        query = ""
+    }
     LaunchedEffect(query) {
         delay(300)
         onSearch(query)
@@ -66,7 +83,30 @@ fun SearchScreen(state: UiState, onSearch: (String) -> Unit, onOpen: (Title) -> 
                 t.tags.any { it.lowercase().contains(q) }
         }
     }
-    val visibleResults = if (state.searchQuery == query.trim()) state.searchResults else results
+    val searchedResults = when {
+        selectedGenre.isNotEmpty() ->
+            if (state.genreResultsFor == selectedGenre) state.genreResults else emptyList()
+        query.isBlank() -> results
+        state.searchQuery == query.trim() -> state.searchResults
+        else -> results
+    }
+    val genres = remember(state.titles) {
+        state.titles.flatMap { title ->
+            (title.tags + title.genre).flatMap { it.split(",").map(String::trim) }
+        }.filter(String::isNotBlank).distinct().sorted()
+    }
+    val visibleResults = if (
+        selectedGenre.isNotEmpty() &&
+        state.genreResultsFor == selectedGenre
+    ) {
+        searchedResults
+    } else {
+        searchedResults.filter { title ->
+            selectedGenre.isEmpty() ||
+                title.genre.contains(selectedGenre, ignoreCase = true) ||
+                title.tags.any { it.contains(selectedGenre, ignoreCase = true) }
+        }
+    }
 
     TitleGrid(
         header = {
@@ -107,8 +147,38 @@ fun SearchScreen(state: UiState, onSearch: (String) -> Unit, onOpen: (Title) -> 
                 }
             }
             Spacer(Modifier.height(8.dp))
+            if (genres.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                ) {
+                    item {
+                        CompactChip(
+                            selected = selectedGenre.isEmpty(),
+                            onClick = { onGenreSelected(null, null) },
+                            label = "Все",
+                        )
+                    }
+                    lazyItems(genres) { genre ->
+                        CompactChip(
+                            selected = selectedGenre == genre,
+                            onClick = {
+                                val genreUrl = state.titles.firstNotNullOfOrNull { it.genreUrls[genre] }
+                                onGenreSelected(
+                                    if (selectedGenre == genre) null else genre,
+                                    if (selectedGenre == genre) null else genreUrl,
+                                )
+                            },
+                            label = genre,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 when {
+                    selectedGenre.isNotEmpty() && state.genreLoading -> "Загружаем жанр…"
+                    selectedGenre.isNotEmpty() && state.genreError != null -> state.genreError
                     state.searchQuery == query.trim() && state.searchLoading -> "Поиск…"
                     state.searchQuery == query.trim() && state.searchError != null -> state.searchError
                     else -> "Найдено: ${visibleResults.size}"
@@ -124,17 +194,202 @@ fun SearchScreen(state: UiState, onSearch: (String) -> Unit, onOpen: (Title) -> 
 }
 
 @Composable
-fun FavoritesScreen(state: UiState, onOpen: (Title) -> Unit) {
-    val favs = remember(state.titles, state.favorites) { state.titles.filter { it.id in state.favorites } }
+private fun CompactChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) Noir.Paper else Noir.Surface)
+            .border(1.dp, if (selected) Noir.Paper else Noir.Line, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = if (selected) Noir.Ink else Noir.Muted,
+            fontSize = 11.sp,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun FavoritesScreen(
+    state: UiState,
+    onOpen: (Title) -> Unit,
+    onCreatePlaylist: (String, Set<String>) -> Unit,
+    onUpdatePlaylist: (String, Set<String>) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+) {
+    val favs = remember(state.titles, state.favorites) {
+        state.titles.filter { it.id in state.favorites }
+    }
+    var createDialog by rememberSaveable { mutableStateOf(false) }
+    var playlistName by rememberSaveable { mutableStateOf("") }
+    var editPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    val activePlaylist = state.playlists.firstOrNull { it.id == editPlaylistId }
+    val visibleTitles = when {
+        activePlaylist != null -> favs.filter { it.id in activePlaylist.titleIds }
+        else -> favs
+    }
+
     TitleGrid(
         header = {
             ScreenTitle("ИЗБРАННОЕ")
-            Text("${favs.size} тайтлов", color = Noir.Dim, fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.Button(
+                    onClick = { createDialog = true },
+                ) {
+                    Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Плейлист")
+                }
+                if (activePlaylist != null) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            onDeletePlaylist(activePlaylist.id)
+                            editPlaylistId = null
+                        },
+                    ) {
+                        Icon(Icons.Filled.Delete, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Удалить")
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    CompactChip(
+                        selected = activePlaylist == null,
+                        onClick = { editPlaylistId = null },
+                        label = "Все",
+                    )
+                }
+                lazyItems(state.playlists) { playlist ->
+                    CompactChip(
+                        selected = activePlaylist?.id == playlist.id,
+                        onClick = { editPlaylistId = playlist.id },
+                        label = playlist.name,
+                    )
+                }
+            }
+            if (activePlaylist != null) {
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        selectedIds = activePlaylist.titleIds
+                        editDialog = true
+                    },
+                ) {
+                    Text("Изменить список")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("${visibleTitles.size} тайтлов", color = Noir.Dim, fontSize = 11.sp)
         },
-        titles = favs,
-        emptyText = "Нажмите ♡ на странице тайтла, чтобы добавить его сюда",
+        titles = visibleTitles,
+        emptyText = if (activePlaylist != null) {
+            "Плейлист пуст — нажмите «Изменить список», чтобы добавить тайтлы"
+        } else {
+            "Нажмите ♡ на странице тайтла, чтобы добавить его сюда"
+        },
         onOpen = onOpen,
     )
+
+    if (createDialog) {
+        AlertDialog(
+            onDismissRequest = { createDialog = false },
+            title = { Text("Новый плейлист") },
+            text = {
+                OutlinedTextField(
+                    value = playlistName,
+                    onValueChange = { playlistName = it },
+                    singleLine = true,
+                    label = { Text("Название") },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onCreatePlaylist(playlistName, emptySet())
+                        playlistName = ""
+                        createDialog = false
+                    },
+                ) { Text("Создать") }
+            },
+            dismissButton = {
+                TextButton(onClick = { createDialog = false }) { Text("Отмена") }
+            },
+        )
+    }
+
+    if (editDialog && activePlaylist != null) {
+        AlertDialog(
+            onDismissRequest = { editDialog = false },
+            title = { Text(activePlaylist.name) },
+            text = {
+                if (favs.isEmpty()) {
+                    Text("Сначала добавьте тайтлы в избранное")
+                } else {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        favs.forEach { title ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedIds = if (title.id in selectedIds) {
+                                            selectedIds - title.id
+                                        } else {
+                                            selectedIds + title.id
+                                        }
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = title.id in selectedIds,
+                                    onCheckedChange = { checked ->
+                                        selectedIds = if (checked) selectedIds + title.id
+                                        else selectedIds - title.id
+                                    },
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(title.title, color = Noir.Paper, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onUpdatePlaylist(activePlaylist.id, selectedIds)
+                        editDialog = false
+                    },
+                ) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editDialog = false }) { Text("Отмена") }
+            },
+        )
+    }
 }
 
 @Composable

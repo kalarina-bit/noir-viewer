@@ -13,6 +13,7 @@
   <img src="assets/badges/android.svg" alt="Android 8.0+">
   <img src="assets/badges/languages.svg" alt="7 languages">
   <img src="assets/badges/rating.svg" alt="Adults only">
+  <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -46,3 +47,7 @@ Use a release build to judge smoothness — debug Compose builds are noticeably 
 ## Credits
 
 Interface icons — [Remix Icon](https://remixicon.com) (Apache-2.0).
+
+## License
+
+[GPL-3.0-only](LICENSE)

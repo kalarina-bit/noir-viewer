@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.screens
+package cc.skysparkle.ecchi.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,16 +49,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noir.viewer.R
-import com.noir.viewer.data.Playlist
-import com.noir.viewer.data.Title
-import com.noir.viewer.ui.UiState
-import com.noir.viewer.ui.components.ChipRow
-import com.noir.viewer.ui.components.GlassIconButton
-import com.noir.viewer.ui.components.PillButton
-import com.noir.viewer.ui.components.PosterCard
-import com.noir.viewer.ui.components.titlesCount
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Playlist
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.ui.UiState
+import cc.skysparkle.ecchi.ui.components.ChipRow
+import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.PillButton
+import cc.skysparkle.ecchi.ui.components.PosterCard
+import cc.skysparkle.ecchi.ui.components.titlesCount
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 import kotlinx.coroutines.delay
 
 @Composable

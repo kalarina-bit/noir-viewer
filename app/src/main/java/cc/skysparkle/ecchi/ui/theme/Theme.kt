@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.theme
+package cc.skysparkle.ecchi.ui.theme
 
 import android.graphics.Typeface
 import androidx.compose.material3.MaterialTheme

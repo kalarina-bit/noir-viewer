@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.screens
+package cc.skysparkle.ecchi.ui.screens
 
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -69,16 +69,16 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import com.noir.viewer.R
-import com.noir.viewer.data.Title
-import com.noir.viewer.data.WatchHentaiProvider
-import com.noir.viewer.ui.components.Chip
-import com.noir.viewer.ui.components.GlassIconButton
-import com.noir.viewer.ui.components.PosterShelf
-import com.noir.viewer.ui.components.RemoteImage
-import com.noir.viewer.ui.components.formatRating
-import com.noir.viewer.ui.findActivity
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.data.WatchHentaiProvider
+import cc.skysparkle.ecchi.ui.components.Chip
+import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.PosterShelf
+import cc.skysparkle.ecchi.ui.components.RemoteImage
+import cc.skysparkle.ecchi.ui.components.formatRating
+import cc.skysparkle.ecchi.ui.findActivity
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 
 /** Видеоплеер Media3: переключение эпизодов, автопереход к следующему, полноэкранный режим в альбомной ориентации. */
 @OptIn(UnstableApi::class)

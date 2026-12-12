@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.screens
+package cc.skysparkle.ecchi.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,18 +33,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noir.viewer.R
-import com.noir.viewer.data.Title
-import com.noir.viewer.ui.components.BrandMark
-import com.noir.viewer.ui.components.Dots
-import com.noir.viewer.ui.components.GlassIconButton
-import com.noir.viewer.ui.components.PillButton
-import com.noir.viewer.ui.components.PosterShelf
-import com.noir.viewer.ui.components.RatingBadge
-import com.noir.viewer.ui.components.RemoteImage
-import com.noir.viewer.ui.components.SectionHeader
-import com.noir.viewer.ui.components.mix
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.ui.components.BrandMark
+import cc.skysparkle.ecchi.ui.components.Dots
+import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.PillButton
+import cc.skysparkle.ecchi.ui.components.PosterShelf
+import cc.skysparkle.ecchi.ui.components.RatingBadge
+import cc.skysparkle.ecchi.ui.components.RemoteImage
+import cc.skysparkle.ecchi.ui.components.SectionHeader
+import cc.skysparkle.ecchi.ui.components.mix
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 import kotlin.math.absoluteValue
 
 @Composable

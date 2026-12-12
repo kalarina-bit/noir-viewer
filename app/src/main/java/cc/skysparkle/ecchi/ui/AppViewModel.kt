@@ -1,17 +1,17 @@
-package com.noir.viewer.ui
+package cc.skysparkle.ecchi.ui
 
 import android.app.Application
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.noir.viewer.R
-import com.noir.viewer.data.CatalogResult
-import com.noir.viewer.data.CatalogSource
-import com.noir.viewer.data.NoVideoSourceException
-import com.noir.viewer.data.Playlist
-import com.noir.viewer.data.Prefs
-import com.noir.viewer.data.Title
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.CatalogResult
+import cc.skysparkle.ecchi.data.CatalogSource
+import cc.skysparkle.ecchi.data.NoVideoSourceException
+import cc.skysparkle.ecchi.data.Playlist
+import cc.skysparkle.ecchi.data.Prefs
+import cc.skysparkle.ecchi.data.Title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

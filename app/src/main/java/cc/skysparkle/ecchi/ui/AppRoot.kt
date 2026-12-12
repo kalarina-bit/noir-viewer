@@ -1,4 +1,4 @@
-package com.noir.viewer.ui
+package cc.skysparkle.ecchi.ui
 
 import android.app.Activity
 import android.content.Context
@@ -29,17 +29,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.noir.viewer.R
-import com.noir.viewer.data.Title
-import com.noir.viewer.ui.components.NavItem
-import com.noir.viewer.ui.components.PillNavBar
-import com.noir.viewer.ui.screens.DetailsScreen
-import com.noir.viewer.ui.screens.FavoritesScreen
-import com.noir.viewer.ui.screens.GateScreen
-import com.noir.viewer.ui.screens.HomeScreen
-import com.noir.viewer.ui.screens.PlayerScreen
-import com.noir.viewer.ui.screens.SearchScreen
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.ui.components.NavItem
+import cc.skysparkle.ecchi.ui.components.PillNavBar
+import cc.skysparkle.ecchi.ui.screens.DetailsScreen
+import cc.skysparkle.ecchi.ui.screens.FavoritesScreen
+import cc.skysparkle.ecchi.ui.screens.GateScreen
+import cc.skysparkle.ecchi.ui.screens.HomeScreen
+import cc.skysparkle.ecchi.ui.screens.PlayerScreen
+import cc.skysparkle.ecchi.ui.screens.SearchScreen
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 
 private object Routes {
     const val HOME = "home"

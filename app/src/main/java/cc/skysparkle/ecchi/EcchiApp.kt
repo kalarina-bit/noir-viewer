@@ -1,4 +1,4 @@
-package com.noir.viewer
+package cc.skysparkle.ecchi
 
 import android.app.Application
 import coil3.ImageLoader

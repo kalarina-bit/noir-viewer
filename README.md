@@ -33,7 +33,7 @@
 
 ## Структура
 ```
-app/src/main/java/com/noir/viewer/
+app/src/main/java/cc/skysparkle/ecchi/
 ├── MainActivity.kt, EcchiApp.kt
 ├── data/        Models, WatchHentaiProvider, CatalogSource, Prefs
 └── ui/
@@ -42,5 +42,4 @@ app/src/main/java/com/noir/viewer/
     ├── components/Components.kt
     └── screens/  Gate, Home, Details, Library (поиск/избранное), Player
 ```
-Пакет `com.noir.viewer` оставлен прежним, чтобы приложение обновилось поверх старого
-и сохранило избранное и плейлисты.
+Пакет приложения — `cc.skysparkle.ecchi`.

@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.components
+package cc.skysparkle.ecchi.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.noir.viewer.R
-import com.noir.viewer.data.Title
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 import java.util.Locale
 import kotlin.random.Random
 

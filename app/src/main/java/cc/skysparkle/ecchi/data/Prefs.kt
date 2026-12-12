@@ -1,11 +1,11 @@
-package com.noir.viewer.data
+package cc.skysparkle.ecchi.data
 
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
 class Prefs(context: Context) {
-    private val sp = context.getSharedPreferences("noir", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("ecchi", Context.MODE_PRIVATE)
 
     init {
         if (sp.contains("source_url")) sp.edit().remove("source_url").apply()

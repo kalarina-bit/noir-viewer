@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.screens
+package cc.skysparkle.ecchi.ui.screens
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -36,16 +36,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noir.viewer.R
-import com.noir.viewer.data.Episode
-import com.noir.viewer.data.Title
-import com.noir.viewer.ui.components.ChipRow
-import com.noir.viewer.ui.components.GlassIconButton
-import com.noir.viewer.ui.components.PillButton
-import com.noir.viewer.ui.components.RemoteImage
-import com.noir.viewer.ui.components.StatRow
-import com.noir.viewer.ui.components.formatRating
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.data.Episode
+import cc.skysparkle.ecchi.data.Title
+import cc.skysparkle.ecchi.ui.components.ChipRow
+import cc.skysparkle.ecchi.ui.components.GlassIconButton
+import cc.skysparkle.ecchi.ui.components.PillButton
+import cc.skysparkle.ecchi.ui.components.RemoteImage
+import cc.skysparkle.ecchi.ui.components.StatRow
+import cc.skysparkle.ecchi.ui.components.formatRating
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 
 @Composable
 fun DetailsScreen(

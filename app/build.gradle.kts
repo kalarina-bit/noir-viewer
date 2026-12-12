@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.noir.viewer"
+    namespace = "cc.skysparkle.ecchi"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.noir.viewer"
+        applicationId = "cc.skysparkle.ecchi"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

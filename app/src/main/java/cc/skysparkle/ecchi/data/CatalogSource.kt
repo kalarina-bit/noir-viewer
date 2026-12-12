@@ -1,4 +1,4 @@
-package com.noir.viewer.data
+package cc.skysparkle.ecchi.data
 
 import kotlinx.coroutines.CancellationException
 

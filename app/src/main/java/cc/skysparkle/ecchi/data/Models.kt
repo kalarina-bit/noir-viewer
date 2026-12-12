@@ -1,4 +1,4 @@
-package com.noir.viewer.data
+package cc.skysparkle.ecchi.data
 
 data class Episode(
     val number: Int,

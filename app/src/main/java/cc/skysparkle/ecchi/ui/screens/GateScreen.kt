@@ -1,4 +1,4 @@
-package com.noir.viewer.ui.screens
+package cc.skysparkle.ecchi.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,10 +27,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noir.viewer.R
-import com.noir.viewer.ui.components.BrandMark
-import com.noir.viewer.ui.components.PillButton
-import com.noir.viewer.ui.theme.Ecchi
+import cc.skysparkle.ecchi.R
+import cc.skysparkle.ecchi.ui.components.BrandMark
+import cc.skysparkle.ecchi.ui.components.PillButton
+import cc.skysparkle.ecchi.ui.theme.Ecchi
 
 /** Первый экран: лого и подтверждение возраста. */
 @Composable

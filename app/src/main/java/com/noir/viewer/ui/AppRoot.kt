@@ -156,11 +156,17 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 val ep = entry.arguments?.getInt("ep") ?: 0
                 if (t == null) NotFound()
                 else PlayerScreen(
-                    t,
-                    t.episodes.getOrNull(ep),
+                    title = t,
+                    episode = t.episodes.getOrNull(ep),
                     isLoading = state.episodeLoadingKey == "${t.id}:$ep",
                     error = state.episodeError,
-                ) { nav.popBackStack() }
+                    relatedTitles = state.titles,
+                    onOpenTitle = { related ->
+                        vm.loadTitle(related.id)
+                        nav.navigate(Routes.title(related.id))
+                    },
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable(
                 Routes.GALLERY,
